@@ -34,8 +34,11 @@ class WeeklyPDFEditionTests(unittest.TestCase):
                     self.assertEqual(parse_qs(url.query)['v'],[digest[:12]])
                     self.assertEqual(r['pdfLanguage'+suffix],language)
                     if prefix:
-                        cover_digest=hashlib.sha256((ROOT/r['coverImage_en']).read_bytes()).hexdigest()[:12]
-                        self.assertIn('/'+r['coverImage_en']+'?v='+cover_digest,PDFLinks(html).images)
+                        # Cover images are optional: a PDF-only publication must
+                        # not require uploading social artwork as a side effect.
+                        if r.get('coverImage_en'):
+                            cover_digest=hashlib.sha256((ROOT/r['coverImage_en']).read_bytes()).hexdigest()[:12]
+                            self.assertIn('/'+r['coverImage_en']+'?v='+cover_digest,PDFLinks(html).images)
                         self.assertIn('PDF · English',html)
                         self.assertNotIn('PDF is in Chinese',html)
                         self.assertIn('English edition prepared',html)
@@ -43,6 +46,19 @@ class WeeklyPDFEditionTests(unittest.TestCase):
                     self.assertEqual(article['datePublished'],r['published'])
                     self.assertEqual(article.get('dateModified'),r.get('updated'))
                     self.assertEqual(article['identifier'],r['researchId'])
+
+    def test_w47_publishes_only_two_pdf_assets(self):
+        record=json.loads((ROOT/'content/research/market-letter-2026-11-20.json').read_text(encoding='utf8'))
+        self.assertNotIn('coverImage',record)
+        self.assertNotIn('coverImage_en',record)
+        self.assertNotIn('articleBody',record)
+        self.assertNotIn('articleBody_en',record)
+        self.assertLess(len(record['markdown']),100)
+        self.assertLess(len(record['markdown_en']),150)
+        self.assertIn('-22.6%',record['note'])
+        self.assertIn('-22.6%',record['note_en'])
+        expected={'ri-weekly-2026-11-20-cn.pdf','ri-weekly-2026-11-20-en.pdf'}
+        self.assertEqual({p.name for p in (ROOT/'assets/papers').glob('ri-weekly-2026-11-20*')},expected)
 
     def test_translation_registry_preserves_original_versions(self):
         registry=json.loads((ROOT/'content/research-registry.json').read_text(encoding='utf8'))

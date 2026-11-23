@@ -2,6 +2,19 @@
   "brand": "Residual Inertia | 余势",
   "reports": [
     {
+      "researchId": "RI-WR-2026-W47",
+      "slug": "market-letter-2026-11-20",
+      "title": "美股参与面收窄，半导体仍是弱项",
+      "collection": "market",
+      "periodDate": "2026-11-20",
+      "dataThrough": "2026-11-20",
+      "preparedDate": "2026-11-23",
+      "registeredDate": "2026-11-23",
+      "version": "1.0",
+      "status": "published",
+      "pdfSha256": "d568515d9d61f267df503827bf6aade8ec7f3239a322219444be51de03a060a8"
+    },
+    {
       "researchId": "RI-RN-2026-001",
       "slug": "fomc-september-2026",
       "title": "FOMC · 2026 年 9 月：加息之外，政策语言也转紧",
@@ -234,6 +247,18 @@
     }
   ],
   "englishEditions": [
+    {
+      "researchId": "RI-WR-2026-W47",
+      "slug": "market-letter-2026-11-20",
+      "language": "en",
+      "version": "1.0",
+      "editionPreparedDate": "2026-11-23",
+      "originalPreparedOrPublishedDate": "2026-11-23",
+      "dataThrough": "2026-11-20",
+      "pdf": "assets/papers/ri-weekly-2026-11-20-en.pdf",
+      "pdfSha256": "798cf3a2ed7c9afbf6ee96d24f3e5da6dc8ef8bcbc274eb382aebee392252a37",
+      "sourcePdfSha256": "d568515d9d61f267df503827bf6aade8ec7f3239a322219444be51de03a060a8"
+    },
     {
       "researchId": "RI-WR-2026-W36",
       "slug": "market-letter-2026-09-05",
