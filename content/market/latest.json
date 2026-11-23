@@ -283,10 +283,12 @@
           {
             "date": "2026-11-20T00:00:00.000",
             "symbol": "SOXX",
-            "ret_1d": -0.1054729975,
-            "ret_5d": -0.1734762224,
-            "ret_20d": -0.7419489753,
-            "ret_20d_vs_spy": -0.6496295417
+            "ret_1d": -0.10547299746284877,
+            "ret_5d": -0.17347622237106497,
+            "ret_20d": -0.22584692597239653,
+            "ret_20d_vs_spy": -0.13352749227239652,
+            "priceBasis": "Raw close, split-adjusted for SOXX 3-for-1 on 2026-11-05; excludes dividends",
+            "splitSource": "https://www.sec.gov/Archives/edgar/data/1100663/000119312526430480/d156277d497.htm"
           },
           {
             "date": "2026-11-20T00:00:00.000",
