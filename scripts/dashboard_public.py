@@ -120,11 +120,8 @@ def enrich_reading(portal, candidate):
     # The raw WQS export can carry a next-month label; do not present it as active.
     modules['wqsPending'] = bool(raw['wqs_momentum_fragility']['effective_date'][:10] > cutoff)
     modules['liquidity'] = liquidity(project, cutoff)
-    try:
-        from split_returns import correct_soxx_export
-    except ModuleNotFoundError:
-        from scripts.split_returns import correct_soxx_export
-    correct_soxx_export(modules['ai']['etfs'])
+    # Upstream SOXX history is now split-adjusted (verified 2026-11-24).
+    # Do not reapply the former publication-side split correction.
     market['modules'] = modules
     return candidate
 
