@@ -244,6 +244,20 @@
       "pdfSha256": "eb51b2bcce00ecb7b48f84abee79a074cf46336f6eebcb57430068495f4468d9",
       "author": "Taiyang Feng (Sunny)",
       "dataThrough": "2026-11-13"
+    },
+    {
+      "researchId": "RI-WR-2026-W48",
+      "slug": "market-letter-2026-11-27",
+      "title": "参与面回升，硬件修复仍弱",
+      "collection": "market",
+      "periodDate": "2026-11-27",
+      "preparedDate": "2026-11-29",
+      "registeredDate": "2026-11-29",
+      "version": "1.0",
+      "status": "published",
+      "pdfSha256": "60d9f118ebff160cc2315cec3075614c9ea8d7f0c2801d000fa8584928d3aadb",
+      "author": "Taiyang Feng (Sunny)",
+      "dataThrough": "2026-11-27"
     }
   ],
   "englishEditions": [
@@ -424,6 +438,18 @@
       "pdf": "assets/papers/ri-weekly-2026-11-14-en.pdf",
       "pdfSha256": "e11cac14ffaf330cee94049add2f6ffc0e8e2d936f95f76be70cff201c5c72fe",
       "sourcePdfSha256": "eb51b2bcce00ecb7b48f84abee79a074cf46336f6eebcb57430068495f4468d9"
+    },
+    {
+      "researchId": "RI-WR-2026-W48",
+      "slug": "market-letter-2026-11-27",
+      "language": "en",
+      "version": "1.0",
+      "editionPreparedDate": "2026-11-29",
+      "originalPreparedOrPublishedDate": "2026-11-29",
+      "dataThrough": "2026-11-27",
+      "pdf": "assets/papers/ri-weekly-2026-11-27-en.pdf",
+      "pdfSha256": "1921cdf347069ef0bf1490ff07e0715441add8d39a7b9e6f85ec38c35ea59c37",
+      "sourcePdfSha256": "60d9f118ebff160cc2315cec3075614c9ea8d7f0c2801d000fa8584928d3aadb"
     }
   ]
 }
