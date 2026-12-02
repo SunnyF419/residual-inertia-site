@@ -1,0 +1,95 @@
+{
+  "observationDate": "2026-12-02",
+  "capturedAt": "2026-12-02T02:15:13.851Z",
+  "snapshotId": "snapshot-cd965bd91915408f9978",
+  "contentHash": "40242f61f54a02909e58f15e6a5f6b5d6cfa9343438c85604a231429e369aa0b",
+  "market": {
+    "riskLevel": "Level 6",
+    "riskScore": 1.2425269213,
+    "targetExposure": 0,
+    "signalDate": "2026-11-27T00:00:00.000",
+    "effectiveDate": "2026-11-30T00:00:00.000",
+    "regimeState": "防御",
+    "regimeScore": 69.476185817,
+    "regimeDate": "2026-12-01T00:00:00.000",
+    "breadth": 0.4089552239,
+    "breadthDate": "2026-12-01T00:00:00.000",
+    "pillars": [
+      {
+        "name": "Financial Stress",
+        "state": "中性",
+        "score": 40.4451266309
+      },
+      {
+        "name": "Fragility",
+        "state": "压力",
+        "score": 91.8725099602
+      },
+      {
+        "name": "Market Risk",
+        "state": "压力",
+        "score": 91.6346891788
+      },
+      {
+        "name": "Participation",
+        "state": "谨慎",
+        "score": 53.9524174981
+      }
+    ]
+  },
+  "brief": {
+    "asOf": "2026-12-01",
+    "headline": "存在 3 条严重告警，今日先处理风险与数据问题",
+    "posture": "综合状态 防御，得分 69.5 / 100，市场宽度 41%。",
+    "dataStatus": "4/5 数据源最新，5/5 质量门禁可用"
+  },
+  "sources": [
+    {
+      "id": "marketResearch",
+      "name": "市场研究",
+      "asOf": "2026-12-01",
+      "status": "current",
+      "qualityStatus": "pass"
+    },
+    {
+      "id": "strategyPerformance",
+      "name": "策略表现",
+      "asOf": "2026-12-01",
+      "status": "stale",
+      "qualityStatus": "pass"
+    },
+    {
+      "id": "holdings",
+      "name": "持仓档案",
+      "asOf": "2026-12",
+      "status": "current",
+      "qualityStatus": "pass"
+    },
+    {
+      "id": "fomc",
+      "name": "FOMC 政策研究",
+      "asOf": "2026-10-28",
+      "status": "current",
+      "qualityStatus": "pass"
+    },
+    {
+      "id": "acm",
+      "name": "ACM 利率观察台",
+      "asOf": "2026-11-30",
+      "status": "current",
+      "qualityStatus": "pass"
+    }
+  ],
+  "alerts": [
+    {
+      "severity": "critical",
+      "title": "市场脆弱度处于高位",
+      "detail": "Fragility 92 / 100"
+    },
+    {
+      "severity": "critical",
+      "title": "Market Risk进入高风险区",
+      "detail": "92 / 100"
+    }
+  ]
+}
