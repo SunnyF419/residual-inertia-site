@@ -1,7 +1,7 @@
 {
   "kind": "current",
-  "observationDate": "2026-12-02",
-  "capturedAt": "2026-12-02T02:04:16.380641+00:00",
+  "observationDate": "2026-12-03",
+  "capturedAt": "2026-12-03T02:04:55.539928+00:00",
   "market": {
     "riskLevel": "Level 6",
     "riskScore": 1.2425269213,
@@ -9,30 +9,30 @@
     "signalDate": "2026-11-27T00:00:00.000",
     "effectiveDate": "2026-11-30T00:00:00.000",
     "regimeState": "防御",
-    "regimeScore": 69.476185817,
-    "regimeDate": "2026-12-01T00:00:00.000",
-    "breadth": 0.4089552239,
-    "breadthDate": "2026-12-01T00:00:00.000",
+    "regimeScore": 79.4191919964,
+    "regimeDate": "2026-12-02T00:00:00.000",
+    "breadth": 0.4102717229,
+    "breadthDate": "2026-12-02T00:00:00.000",
     "pillars": [
       {
         "name": "Financial Stress",
-        "state": "中性",
-        "score": 40.4451266309
+        "state": "防御",
+        "score": 78.1273983116
       },
       {
         "name": "Fragility",
         "state": "压力",
-        "score": 91.8725099602
+        "score": 92.3505976096
       },
       {
         "name": "Market Risk",
         "state": "压力",
-        "score": 91.6346891788
+        "score": 93.4765924789
       },
       {
         "name": "Participation",
         "state": "谨慎",
-        "score": 53.9524174981
+        "score": 53.7221795856
       }
     ],
     "modelVersion": "HML_DUAL99_ESTIMATE_REGIME_V1",
@@ -42,14 +42,14 @@
       {
         "component_id": "nfci_anfci",
         "component_name": "Financial Conditions",
-        "data_date": "2026-11-20T00:00:00.000",
-        "effective_date": "2026-11-20T00:00:00.000"
+        "data_date": "2026-11-27T00:00:00.000",
+        "effective_date": "2026-11-27T00:00:00.000"
       },
       {
         "component_id": "bubble_factor",
         "component_name": "Bubble Factor Layer",
-        "data_date": "2026-12-01T00:00:00.000",
-        "effective_date": "2026-12-01T00:00:00.000"
+        "data_date": "2026-12-02T00:00:00.000",
+        "effective_date": "2026-12-02T00:00:00.000"
       },
       {
         "component_id": "factor_crowding",
@@ -60,8 +60,8 @@
       {
         "component_id": "livermore_s2",
         "component_name": "Livermore S2",
-        "data_date": "2026-12-01T00:00:00.000",
-        "effective_date": "2026-12-01T00:00:00.000"
+        "data_date": "2026-12-02T00:00:00.000",
+        "effective_date": "2026-12-02T00:00:00.000"
       },
       {
         "component_id": "weekly_risk",
@@ -78,8 +78,8 @@
       {
         "component_id": "market_breadth",
         "component_name": "Market Breadth",
-        "data_date": "2026-12-01T00:00:00.000",
-        "effective_date": "2026-12-01T00:00:00.000"
+        "data_date": "2026-12-02T00:00:00.000",
+        "effective_date": "2026-12-02T00:00:00.000"
       }
     ],
     "modules": {
@@ -106,12 +106,12 @@
         }
       },
       "nfci": {
-        "date": "2026-11-20T00:00:00.000",
-        "nfci": -0.444,
-        "anfci": -0.443,
-        "nfci_minus_anfci": -0.001,
-        "nfci_4w_change": 0.027,
-        "anfci_4w_change": 0.033
+        "date": "2026-11-27T00:00:00.000",
+        "nfci": -0.407,
+        "anfci": -0.428,
+        "nfci_minus_anfci": 0.021,
+        "nfci_4w_change": 0.053,
+        "anfci_4w_change": 0.03
       },
       "crowding": {
         "long_only_beta_adjusted": {
@@ -141,20 +141,20 @@
       },
       "factors": {
         "hml": {
-          "date": "2026-11-30T00:00:00.000",
-          "metric_value": 7.9155498854,
-          "percentile_all_history": 96.0378063758,
+          "date": "2026-12-01T00:00:00.000",
+          "metric_value": 7.9968484016,
+          "percentile_all_history": 96.5292609996,
           "publication_allowed": true,
           "status": "MASSIVE_DAILY_ESTIMATE_RELEASED",
-          "company_coverage": 0.982688391,
-          "formation_me_reference_coverage": 0.9976549297,
+          "company_coverage": 0.983197556,
+          "formation_me_reference_coverage": 0.9977071599,
           "minimum_company_coverage": 0.97,
           "minimum_formation_me_reference_coverage": 0.99
         },
         "umd": {
-          "date": "2026-12-01T00:00:00.000",
-          "metric_value": 0.4373139925,
-          "percentile_all_history": 28.2235324276,
+          "date": "2026-12-02T00:00:00.000",
+          "metric_value": 0.4473947746,
+          "percentile_all_history": 30.0736943287,
           "publication_allowed": true,
           "status": "IDENTITY_VERIFIED_ESTIMATE",
           "company_coverage": null,
@@ -164,191 +164,191 @@
         }
       },
       "hmlPending": {
-        "date": "2026-12-01T00:00:00.000",
+        "date": "2026-12-02T00:00:00.000",
         "publication_allowed": false,
         "status": "WAITING_DATED_SOURCE"
       },
       "ai": {
         "pillars": [
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "pillar_id": "composite",
             "pillar": "AI Hardware Regime / AI 硬件状态",
-            "score": 29.907155325,
-            "raw_score": 29.907155325,
+            "score": 20.3093987461,
+            "raw_score": 20.3093987461,
             "state": "Weak",
             "state_zh": "弱",
             "direction": "constructive",
-            "above_20dma_ratio": 0.7142857143,
-            "above_50dma_ratio": 0.2142857143
+            "above_20dma_ratio": 0.6071428571,
+            "above_50dma_ratio": 0.1785714286
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "pillar_id": "demand_momentum",
             "pillar": "AI Demand Momentum / AI 需求动量",
-            "score": 25.3824521172,
-            "raw_score": 25.3824521172,
+            "score": 18.4138641342,
+            "raw_score": 18.4138641342,
             "state": "Weak",
             "state_zh": "弱",
             "direction": "constructive",
-            "above_20dma_ratio": 0.7142857143,
-            "above_50dma_ratio": 0.2142857143
+            "above_20dma_ratio": 0.6071428571,
+            "above_50dma_ratio": 0.1785714286
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "pillar_id": "leadership_breadth",
             "pillar": "Leadership Breadth / 领导力宽度",
-            "score": 38.5714285714,
-            "raw_score": 38.5714285714,
-            "state": "Mixed",
-            "state_zh": "分化",
+            "score": 31.9642857143,
+            "raw_score": 31.9642857143,
+            "state": "Weak",
+            "state_zh": "弱",
             "direction": "constructive",
-            "above_20dma_ratio": 0.7142857143,
-            "above_50dma_ratio": 0.2142857143
+            "above_20dma_ratio": 0.6071428571,
+            "above_50dma_ratio": 0.1785714286
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "pillar_id": "relative_risk_appetite",
             "pillar": "Relative Risk Appetite / 相对风险偏好",
-            "score": 38.3731445635,
-            "raw_score": 38.3731445635,
-            "state": "Mixed",
-            "state_zh": "分化",
+            "score": 27.1163654906,
+            "raw_score": 27.1163654906,
+            "state": "Weak",
+            "state_zh": "弱",
             "direction": "constructive",
-            "above_20dma_ratio": 0.7142857143,
-            "above_50dma_ratio": 0.2142857143
+            "above_20dma_ratio": 0.6071428571,
+            "above_50dma_ratio": 0.1785714286
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "pillar_id": "supply_chain_confirmation",
             "pillar": "Supply Chain Confirmation / 供应链确认",
-            "score": 40.7037978308,
-            "raw_score": 40.7037978308,
-            "state": "Mixed",
-            "state_zh": "分化",
+            "score": 24.2837141207,
+            "raw_score": 24.2837141207,
+            "state": "Weak",
+            "state_zh": "弱",
             "direction": "constructive",
-            "above_20dma_ratio": 0.7142857143,
-            "above_50dma_ratio": 0.2142857143
+            "above_20dma_ratio": 0.6071428571,
+            "above_50dma_ratio": 0.1785714286
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "pillar_id": "crowding_heat",
             "pillar": "Crowding / Heat / 拥挤与热度",
-            "score": 64.0419274677,
-            "raw_score": 64.0419274677,
+            "score": 59.7560005724,
+            "raw_score": 59.7560005724,
             "state": "Elevated",
             "state_zh": "风险抬升",
             "direction": "risk",
-            "above_20dma_ratio": 0.7142857143,
-            "above_50dma_ratio": 0.2142857143
+            "above_20dma_ratio": 0.6071428571,
+            "above_50dma_ratio": 0.1785714286
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "pillar_id": "divergence_fragility",
             "pillar": "Divergence Fragility / 分化脆弱性",
-            "score": 69.3897893649,
-            "raw_score": 69.3897893649,
+            "score": 69.5877629637,
+            "raw_score": 69.5877629637,
             "state": "Elevated",
             "state_zh": "风险抬升",
             "direction": "risk",
-            "above_20dma_ratio": 0.7142857143,
-            "above_50dma_ratio": 0.2142857143
+            "above_20dma_ratio": 0.6071428571,
+            "above_50dma_ratio": 0.1785714286
           }
         ],
         "etfs": [
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "symbol": "QQQ",
-            "ret_1d": 0.0180202082,
-            "ret_5d": 0.0291538024,
-            "ret_20d": -0.0162680409,
-            "ret_20d_vs_spy": 0.0010833751
+            "ret_1d": -0.0055969314,
+            "ret_5d": 0.0441310139,
+            "ret_20d": -0.0277550782,
+            "ret_20d_vs_spy": -0.0072208434
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "symbol": "SMH",
-            "ret_1d": 0.0398691065,
-            "ret_5d": 0.0151027859,
-            "ret_20d": -0.0810135547,
-            "ret_20d_vs_spy": -0.0636621387
+            "ret_1d": -0.0250679682,
+            "ret_5d": 0.067182191,
+            "ret_20d": -0.1216925094,
+            "ret_20d_vs_spy": -0.1011582747
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "symbol": "SOXQ",
-            "ret_1d": 0.0476575121,
-            "ret_5d": 0.0314115308,
-            "ret_20d": -0.0431575065,
-            "ret_20d_vs_spy": -0.0258060904
+            "ret_1d": -0.0258288358,
+            "ret_5d": 0.0898504888,
+            "ret_20d": -0.0915518274,
+            "ret_20d_vs_spy": -0.0710175927
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "symbol": "SOXX",
-            "ret_1d": 0.0503951853,
-            "ret_5d": 0.0330908572,
-            "ret_20d": -0.0420370237,
-            "ret_20d_vs_spy": -0.0246856077
+            "ret_1d": -0.0255419025,
+            "ret_5d": 0.0974965013,
+            "ret_20d": -0.0892903226,
+            "ret_20d_vs_spy": -0.0687560878
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "symbol": "SPY",
-            "ret_1d": 0.0083638051,
-            "ret_5d": 0.0232039762,
-            "ret_20d": -0.017351416,
+            "ret_1d": -0.0002570868,
+            "ret_5d": 0.0279362253,
+            "ret_20d": -0.0205342348,
             "ret_20d_vs_spy": 0.0
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "symbol": "XSD",
-            "ret_1d": 0.0510720485,
-            "ret_5d": 0.0432672474,
-            "ret_20d": -0.0232864575,
-            "ret_20d_vs_spy": -0.0059350415
+            "ret_1d": -0.0184452921,
+            "ret_5d": 0.1111725518,
+            "ret_20d": -0.0730383973,
+            "ret_20d_vs_spy": -0.0525041626
           }
         ],
         "groups": [
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "group": "Servers & Networking / 服务器与网络硬件",
             "members": 5,
-            "avg_ret_20d": 0.0348474175,
+            "avg_ret_20d": -0.0030366651,
             "above_20dma_ratio": 0.8
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "group": "Analog, MCU & Power / 模拟、MCU 与功率",
             "members": 8,
-            "avg_ret_20d": 0.0053785438,
-            "above_20dma_ratio": 0.875
+            "avg_ret_20d": -0.0560229465,
+            "above_20dma_ratio": 0.625
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "group": "Memory & Storage / 存储",
             "members": 3,
-            "avg_ret_20d": -0.0422019201,
+            "avg_ret_20d": -0.0919724867,
             "above_20dma_ratio": 1.0
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "group": "Foundry & Equipment / 晶圆代工与设备",
             "members": 7,
-            "avg_ret_20d": -0.0609909238,
-            "above_20dma_ratio": 0.5714285714
+            "avg_ret_20d": -0.1064306974,
+            "above_20dma_ratio": 0.4285714286
           },
           {
-            "date": "2026-12-01T00:00:00.000",
+            "date": "2026-12-02T00:00:00.000",
             "group": "AI Accelerators / AI 加速器",
             "members": 5,
-            "avg_ret_20d": -0.0723798865,
+            "avg_ret_20d": -0.1083523775,
             "above_20dma_ratio": 0.4
           }
         ]
       },
       "livermore": {
-        "date": "2026-12-01",
-        "S2_score": 79.67574661703328,
-        "S2A_score": 79.07504780114722,
-        "S2B_score": 81.07737718743412,
-        "S2_state": "Watch"
+        "date": "2026-12-02",
+        "S2_score": 86.01838882402963,
+        "S2A_score": 87.35810730075278,
+        "S2B_score": 82.89237904500895,
+        "S2_state": "Active"
       },
       "wqs": {
         "date": "2026-11-30",
@@ -418,14 +418,14 @@
     }
   },
   "brief": {
-    "asOf": "2026-12-01",
-    "posture": "综合状态 防御，得分 69.5 / 100，市场宽度 41%。"
+    "asOf": "2026-12-02",
+    "posture": "综合状态 防御，得分 79.4 / 100，市场宽度 41%。"
   },
   "sources": [
     {
       "id": "marketResearch",
       "name": "市场研究",
-      "asOf": "2026-12-01",
+      "asOf": "2026-12-02",
       "status": "current",
       "qualityStatus": "pass"
     }
