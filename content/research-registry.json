@@ -258,6 +258,20 @@
       "pdfSha256": "60d9f118ebff160cc2315cec3075614c9ea8d7f0c2801d000fa8584928d3aadb",
       "author": "Taiyang Feng (Sunny)",
       "dataThrough": "2026-11-27"
+    },
+    {
+      "researchId": "RI-WR-2026-W49",
+      "slug": "market-letter-2026-12-04",
+      "title": "市场压力上升，硬件修复分化",
+      "collection": "market",
+      "periodDate": "2026-12-04",
+      "preparedDate": "2026-12-06",
+      "registeredDate": "2026-12-07",
+      "version": "1.0",
+      "status": "published",
+      "pdfSha256": "c92b8963bcf4b4f1bef732053a8e7598fc32141809f28c39cdfe08310bb2421d",
+      "author": "Taiyang Feng (Sunny)",
+      "dataThrough": "2026-12-04"
     }
   ],
   "englishEditions": [
@@ -450,6 +464,18 @@
       "pdf": "assets/papers/ri-weekly-2026-11-27-en.pdf",
       "pdfSha256": "1921cdf347069ef0bf1490ff07e0715441add8d39a7b9e6f85ec38c35ea59c37",
       "sourcePdfSha256": "60d9f118ebff160cc2315cec3075614c9ea8d7f0c2801d000fa8584928d3aadb"
+    },
+    {
+      "researchId": "RI-WR-2026-W49",
+      "slug": "market-letter-2026-12-04",
+      "language": "en",
+      "version": "1.0",
+      "editionPreparedDate": "2026-12-07",
+      "originalPreparedOrPublishedDate": "2026-12-07",
+      "dataThrough": "2026-12-04",
+      "pdf": "assets/papers/ri-weekly-2026-12-04-en.pdf",
+      "pdfSha256": "4611c69f3e8d16bb156100fb6c64078c7d41608c6e36160f827d767aed1d8e34",
+      "sourcePdfSha256": "c92b8963bcf4b4f1bef732053a8e7598fc32141809f28c39cdfe08310bb2421d"
     }
   ]
 }
