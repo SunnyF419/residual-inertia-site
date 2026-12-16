@@ -272,6 +272,34 @@
       "pdfSha256": "c92b8963bcf4b4f1bef732053a8e7598fc32141809f28c39cdfe08310bb2421d",
       "author": "Taiyang Feng (Sunny)",
       "dataThrough": "2026-12-04"
+    },
+    {
+      "researchId": "RI-WR-2026-W50",
+      "slug": "market-letter-2026-12-11",
+      "title": "广度再收窄，硬件修复受挫",
+      "collection": "market",
+      "periodDate": "2026-12-11",
+      "dataThrough": "2026-12-11",
+      "version": "1.0",
+      "author": "Taiyang Feng (Sunny)",
+      "pdfSha256": "d03f8a3a26690d41cef46249f1c25722668dcd8b4fbec47fd55ce29382b62af2",
+      "preparedDate": "2026-12-14",
+      "registeredDate": "2026-12-16",
+      "status": "published"
+    },
+    {
+      "researchId": "RI-RN-2026-FOMC-1209",
+      "slug": "fomc-december-2026",
+      "title": "从暂停到加息，政策路径再抬高",
+      "collection": "fomc",
+      "periodDate": "2026-12-09",
+      "dataThrough": "2026-12-09",
+      "version": "1.0",
+      "author": "Taiyang Feng (Sunny)",
+      "pdfSha256": "c3e5c408bc1add14b7b1325acba666ccd544bb6571b7619018482830b5168066",
+      "preparedDate": "2026-12-14",
+      "registeredDate": "2026-12-16",
+      "status": "published"
     }
   ],
   "englishEditions": [
@@ -476,6 +504,30 @@
       "pdf": "assets/papers/ri-weekly-2026-12-04-en.pdf",
       "pdfSha256": "4611c69f3e8d16bb156100fb6c64078c7d41608c6e36160f827d767aed1d8e34",
       "sourcePdfSha256": "c92b8963bcf4b4f1bef732053a8e7598fc32141809f28c39cdfe08310bb2421d"
+    },
+    {
+      "researchId": "RI-WR-2026-W50",
+      "slug": "market-letter-2026-12-11",
+      "language": "en",
+      "version": "1.0",
+      "editionPreparedDate": "2026-12-14",
+      "originalPreparedOrPublishedDate": "2026-12-16",
+      "dataThrough": "2026-12-11",
+      "pdf": "assets/papers/ri-weekly-2026-12-11-en.pdf",
+      "pdfSha256": "cc9516853575c0805ab3da34bb2bcbebc3bf3a20bdf8caefda173eae2a6ae47e",
+      "sourcePdfSha256": "d03f8a3a26690d41cef46249f1c25722668dcd8b4fbec47fd55ce29382b62af2"
+    },
+    {
+      "researchId": "RI-RN-2026-FOMC-1209",
+      "slug": "fomc-december-2026",
+      "language": "en",
+      "version": "1.0",
+      "editionPreparedDate": "2026-12-14",
+      "originalPreparedOrPublishedDate": "2026-12-16",
+      "dataThrough": "2026-12-09",
+      "pdf": "assets/papers/ri-fomc-2026-12-09-en.pdf",
+      "pdfSha256": "6221cbabbb0b81c3092a83e8f23d069f84dbc436c9c373e4d5bef177173985d9",
+      "sourcePdfSha256": "c3e5c408bc1add14b7b1325acba666ccd544bb6571b7619018482830b5168066"
     }
   ]
 }
