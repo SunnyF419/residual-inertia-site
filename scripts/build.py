@@ -312,16 +312,39 @@ SMART_NAV_JS = '''<script>
 (function(){
   const header=document.querySelector('.masthead');
   const flipCard=document.querySelector('.founder-flip-card');
-  let lastY=window.scrollY,ticking=false;
-  function update(){
-    const y=window.scrollY;
-    if(header){
+  const workspace=document.querySelector('.factor-frame');
+  function trackScroll(view){
+    let lastY=view.scrollY,ticking=false;
+    function update(){
+      ticking=false;
+      const y=Math.max(0,view.scrollY);
       if(y>lastY&&y>80)header.classList.add('masthead--hidden');
-      else if(y<lastY)header.classList.remove('masthead--hidden');
+      else if(y<lastY){
+        // Growing the embedded viewport can clamp scrollY at the bottom.
+        const atEnd=workspace&&y>0&&y+view.innerHeight>=view.document.scrollingElement.scrollHeight-1;
+        if(!atEnd)header.classList.remove('masthead--hidden');
+      }
+      lastY=y;
     }
-    lastY=y;ticking=false;
+    view.addEventListener('scroll',function(){if(!ticking){requestAnimationFrame(update);ticking=true;}},{passive:true});
   }
-  window.addEventListener('scroll',function(){if(!ticking){requestAnimationFrame(update);ticking=true;}},{passive:true});
+  if(header&&workspace){
+    const reveal=()=>header.classList.remove('masthead--hidden');
+    header.addEventListener('focusin',reveal);
+    const measure=()=>header.style.setProperty('--header-height',header.offsetHeight+'px');
+    measure();
+    new ResizeObserver(measure).observe(header);
+    let attached;
+    function connect(){
+      const doc=workspace.contentDocument;
+      if(!doc||doc===attached)return;
+      attached=doc;
+      reveal();
+      trackScroll(doc.defaultView);
+    }
+    workspace.addEventListener('load',connect);
+    connect();
+  }else if(header)trackScroll(window);
   if(flipCard){
     function toggleFlip(){flipCard.classList.toggle('flipped');}
     flipCard.addEventListener('click',toggleFlip);
