@@ -1,6 +1,6 @@
 {
-  "windowStart": "2021-12-16",
-  "windowEnd": "2026-12-16",
+  "windowStart": "2021-12-18",
+  "windowEnd": "2026-12-18",
   "source": "市场研究 Dashboard · market_regime_estimate_history",
   "modelVersion": "HML_DUAL99_ESTIMATE_REGIME_V1",
   "missingDates": [],
@@ -55,16 +55,6 @@
     "2026-11-01"
   ],
   "points": [
-    {
-      "date": "2021-12-16",
-      "score": 33.98416546348679,
-      "state": "建设性"
-    },
-    {
-      "date": "2021-12-17",
-      "score": 40.22188785917504,
-      "state": "中性"
-    },
     {
       "date": "2021-12-20",
       "score": 40.31759995718423,
@@ -6328,6 +6318,16 @@
     {
       "date": "2026-12-16",
       "score": 86.25806826416513,
+      "state": "压力"
+    },
+    {
+      "date": "2026-12-17",
+      "score": 85.68467496093906,
+      "state": "压力"
+    },
+    {
+      "date": "2026-12-18",
+      "score": 85.66548846822992,
       "state": "压力"
     }
   ]
