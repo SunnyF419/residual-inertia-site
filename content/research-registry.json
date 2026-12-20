@@ -300,6 +300,20 @@
       "preparedDate": "2026-12-14",
       "registeredDate": "2026-12-16",
       "status": "published"
+    },
+    {
+      "researchId": "RI-WR-2026-W51",
+      "slug": "market-letter-2026-12-18",
+      "title": "硬件反弹扩散，市场广度仍待确认",
+      "collection": "market",
+      "periodDate": "2026-12-18",
+      "dataThrough": "2026-12-18",
+      "version": "1.0",
+      "author": "Taiyang Feng (Sunny)",
+      "pdfSha256": "61713177295649477dedac839802aa0e68249950b394544ef3be68317ae4a0fc",
+      "preparedDate": "2026-12-20",
+      "registeredDate": "2026-12-20",
+      "status": "published"
     }
   ],
   "englishEditions": [
@@ -528,6 +542,18 @@
       "pdf": "assets/papers/ri-fomc-2026-12-09-en.pdf",
       "pdfSha256": "6221cbabbb0b81c3092a83e8f23d069f84dbc436c9c373e4d5bef177173985d9",
       "sourcePdfSha256": "c3e5c408bc1add14b7b1325acba666ccd544bb6571b7619018482830b5168066"
+    },
+    {
+      "researchId": "RI-WR-2026-W51",
+      "slug": "market-letter-2026-12-18",
+      "language": "en",
+      "version": "1.0",
+      "editionPreparedDate": "2026-12-20",
+      "originalPreparedOrPublishedDate": "2026-12-20",
+      "dataThrough": "2026-12-18",
+      "pdf": "assets/papers/ri-weekly-2026-12-18-en.pdf",
+      "pdfSha256": "45efb5cdc37cbc1ff86c9f3e69a1c0026b1e80d84d0175adcd44f292812d2348",
+      "sourcePdfSha256": "61713177295649477dedac839802aa0e68249950b394544ef3be68317ae4a0fc"
     }
   ]
 }
