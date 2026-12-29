@@ -6,14 +6,16 @@ import json
 import math
 import re
 import shutil
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 try:
+    from editorial import ribbon, sparkline, view_switch, artwork
     from market_modules import model_note, render_modules
 except ModuleNotFoundError:
+    from scripts.editorial import ribbon, sparkline, view_switch, artwork
     from scripts.market_modules import model_note, render_modules
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +24,8 @@ CONFIG = json.loads((ROOT / 'site.json').read_text(encoding='utf-8'))
 SNAPSHOT_INDEXING = json.loads((ROOT / 'content/snapshot-indexing.json').read_text(encoding='utf-8'))
 assert SNAPSHOT_INDEXING.get('version') == 1 and isinstance(SNAPSHOT_INDEXING.get('overrides'), dict), 'Invalid snapshot indexing policy'
 WATCH_VERSION = hashlib.sha256(b''.join((ROOT / 'assets' / name).read_bytes() for name in ('market-watch.css', 'market-watch.js'))).hexdigest()[:12]
+LENS_VERSION = hashlib.sha256((ROOT / 'assets/factor-lens.js').read_bytes()).hexdigest()[:12]
+EDITION_VERSION = hashlib.sha256(b''.join((ROOT / 'assets' / name).read_bytes() for name in ('edition.css', 'edition.js'))).hexdigest()[:12]
 CSS_VERSION = hashlib.sha256((ROOT / 'assets/site.css').read_bytes()).hexdigest()[:12]
 ACCOUNT_VERSION = hashlib.sha256((ROOT / 'assets/account.js').read_bytes()).hexdigest()[:12]
 ACCOUNT_ORIGIN = CONFIG.get('accountServiceOrigin', 'https://global.residualinertia.com').rstrip('/')
@@ -44,19 +48,19 @@ def account_url(path):
 I18N = {
     # Nav
     'nav_home': ('首页', 'Home'),
-    'nav_overview': ('市场概览', 'Market'),
+    'nav_overview': ('市场概览', 'Market Overview'),
     'nav_global': ('全球态势', 'Global Pulse'),
-    'account_login': ('登录 / 注册', 'Log in / Sign up'),
+    'account_login': ('登录', 'Sign in'),
     'account_manage': ('报告管理', 'Manage reports'),
     'account_label': ('账户', 'Account'),
     'import_report': ('导入报告', 'Import report'),
     'formal_reports_pending': ('正式报告将于作者发布后显示，周报每周六更新。', 'Author-published reports will appear here. Weekly letters are published on Saturdays.'),
-    'nav_research': ('研究', 'Research'),
+    'nav_research': ('研究观点', 'Insights'),
     'nav_about': ('关于', 'About'),
     'skip': ('跳转正文', 'Skip to content'),
     'nav_aria': ('主导航', 'Main navigation'),
     'global_title': ('全球态势', 'Global Pulse'),
-    'global_intro': ('追踪全球事件与航运变化，数据持续更新。', 'Follow global events and maritime developments with continuously updated data.'),
+    'global_intro': ('在地图上查看全球事件和航运动态。', 'Explore global events and shipping activity on the map.'),
     'global_open': ('全屏打开 ↗', 'Open full screen ↗'),
     'global_login': ('管理登录', 'Admin login'),
     'global_note': ('若嵌入页面未显示，请全屏打开。管理登录在新窗口中进行。', 'If the embedded view is unavailable, open the full-screen version. Management login opens in a new tab.'),
@@ -68,28 +72,28 @@ I18N = {
     'redirect_text': ('页面地址已更新。', 'Page address has been updated.'),
     'redirect_continue': ('继续阅读', 'Continue'),
     # Cover / homepage
-    'cover_system': ('独立投资研究与决策系统', 'Independent Investment Research & Systems'),
+    'cover_system': ('独立投资研究', 'Independent investment research'),
     'cover_system_sub': ('Independent Investment Research & Systems', '独立投资研究与决策系统'),
-    'cover_read': ('阅读研究', 'Read Research'),
-    'cover_overview': ('进入市场概览 ↗', 'Market Overview ↗'),
+    'cover_read': ('浏览观点', 'Explore insights'),
+    'cover_overview': ('市场概览', 'Market overview'),
     'home_title': ('Residual Inertia 余势｜独立投资研究、量化市场观察与决策系统', 'Residual Inertia | Independent Investment Research & Decision Systems'),
     'home_desc': ('Residual Inertia（余势）是由 Taiyang Feng（Sunny）创立的独立投资研究与决策系统平台，聚焦量化投资、资产定价、宏观市场、市场风险与研究基础设施。', 'Residual Inertia is an independent investment research and decision systems platform founded by Taiyang Feng (Sunny), focused on quantitative investing, asset pricing, macro markets, market risk, and research infrastructure.'),
-    'featured_research': ('精选研究', 'Featured Research'),
-    'browse_research': ('全部研究 ↗', 'All Research ↗'),
+    'featured_research': ('精选研究', 'Featured insights'),
+    'browse_research': ('全部研究 ↗', 'All insights ↗'),
     'recent_updates': ('最近更新', 'Recent Updates'),
     'research_all': ('全部', 'All'),
-    'research_categories': ('研究分类', 'Research Categories'),
+    'research_categories': ('研究分类', 'Insight categories'),
     'latest_snapshot': ('市场观察归档', 'Market Observation Archive'),
-    'composite_cutoff': ('状态数据截至', 'State data as of'),
+    'composite_cutoff': ('状态数据截至', 'As of'),
     'score_ranges': ('分数区间', 'Score Ranges'),
     'archive_older': ('更早的观察记录', 'Earlier Observations'),
     'archive_search': ('搜索历史记录', 'Search observations'),
     'archive_search_hint': ('输入日期或市场状态，例如 2026-09、防御', 'Date or market state, e.g. 2026-09, Defensive'),
     'site_search': ('全站搜索', 'Search'),
-    'site_search_hint': ('搜索研究、市场状态、日期或作者', 'Search research, market states, dates or authors'),
+    'site_search_hint': ('搜索研究、市场状态、日期或作者', 'Search by topic, author, market regime or date'),
     'site_search_scope': ('搜索范围', 'Search scope'),
     'search_all': ('全部', 'All'),
-    'search_research': ('研究', 'Research'),
+    'search_research': ('研究观点', 'Insights'),
     'search_snapshots': ('历史快照', 'Snapshots'),
     'search_pages': ('主要页面', 'Pages'),
     'search_explore': ('浏览网站内容，或输入关键词查找。', 'Explore the site or enter a keyword to search.'),
@@ -104,28 +108,28 @@ I18N = {
     'home_founder': ('创始人', 'Founder'),
     # Principles
     'principles_eyebrow': ('OUR PRINCIPLES', 'OUR PRINCIPLES'),
-    'principles_title': ('研究的四个原则', 'Four Principles of Research'),
+    'principles_title': ('研究的四个原则', 'Our principles'),
     'principle_evidence': ('证据', 'Evidence'),
     'principle_simplicity': ('简洁', 'Simplicity'),
     'principle_system': ('系统', 'System'),
     'principle_independence': ('独立', 'Independence'),
-    'principle_evidence_desc': ('以数据与可检验的依据形成判断，也保留结论的边界。', 'Form judgments from data and testable evidence, while preserving the boundaries of conclusions.'),
-    'principle_simplicity_desc': ('理解复杂性之后做取舍，让重要的问题与判断清楚可见。', 'Make trade-offs after understanding complexity, so that important questions and judgments are clearly visible.'),
-    'principle_system_desc': ('把观察、研究与复盘连接起来，让方法可以积累、检验与修正。', 'Connect observation, research, and review, so that methods can accumulate, be tested, and refined.'),
-    'principle_independence_desc': ('保持独立思考，在新的证据出现时保留改变观点的能力。', 'Maintain independent thinking, preserving the ability to change views when new evidence emerges.'),
+    'principle_evidence_desc': ('以数据与可检验的依据形成判断，也保留结论的边界。', 'We test ideas against data and spell out what the evidence can support.'),
+    'principle_simplicity_desc': ('理解复杂性之后做取舍，让重要的问题与判断清楚可见。', 'We keep the details that change a decision and leave out the rest.'),
+    'principle_system_desc': ('把观察、研究与复盘连接起来，让方法可以积累、检验与修正。', 'We record what we observe, test it and revisit earlier conclusions.'),
+    'principle_independence_desc': ('保持独立思考，在新的证据出现时保留改变观点的能力。', 'We form our own views and change them when new evidence warrants it.'),
     # Metrics
     'm_risk': ('风险等级', 'Risk Level'),
     'm_risk_d': ('周度风险模型', 'Weekly risk model'),
     'm_state': ('市场状态', 'Market State'),
     'm_target': ('模型目标仓位', 'Model Target Exposure'),
     'm_target_d': ('模型输出 · 非实际持仓', 'Model output · not actual positions'),
-    'm_breadth': ('市场宽度', 'Market Breadth'),
+    'm_breadth': ('市场宽度', 'Market breadth'),
     'm_breadth_d': ('原市场研究指标', 'Original market research indicator'),
     'data_as_of': ('数据截至', 'Data as of'),
     'not_provided': ('未提供', 'N/A'),
     # Pillars
-    'pillars_title': ('风险的四个维度', 'Four Dimensions of Risk'),
-    'pillars_caption': ('原模型分数与状态；各支柱含义不同，不作为统一买卖阈值。', 'Original model scores and states; pillar meanings differ and are not unified buy/sell thresholds.'),
+    'pillars_title': ('风险分解', 'Risk breakdown'),
+    'pillars_caption': ('每项分数衡量不同的风险，不能用同一分值判断买卖。', 'Each score measures a different risk. The four scores have no common trading threshold.'),
     # History chart
     'chart_title': ('市场状态的变化', 'Change in Market State'),
     'chart_rolling': ('滚动 5 年', 'Rolling 5-Year'),
@@ -153,9 +157,9 @@ I18N = {
     'overview_title': ('市场概览', 'Market Overview'),
     'ov_eyebrow': ('RESEARCH OBSERVATORY / 市场观测', 'RESEARCH OBSERVATORY'),
     'ov_hero': ('市场留下的信号', 'Signals the Market Leaves Behind'),
-    'ov_lede': ('每日记录市场状态，把数据归档为可回看的观察。这里不是实时行情，而是有刻度的研究笔记。', 'Daily market state, archived as reviewable observations. Not real-time quotes, but calibrated research notes.'),
-    'reading_eyebrow': ('LATEST READING / 最新观察', 'LATEST READING'),
-    'score_label': ('综合分数', 'Composite Score'),
+    'ov_lede': ('查看每日风险评分、市场广度和历史快照。', 'Track daily risk scores, market breadth and historical snapshots.'),
+    'reading_eyebrow': ('综合状态', 'Market regime'),
+    'score_label': ('综合风险评分', 'Composite risk score'),
     'read_full': ('阅读完整快照 ↗', 'Read full snapshot ↗'),
     'archived_label': ('归档', 'Archived'),
     'updated_label': ('同步于', 'Synced'),
@@ -166,19 +170,19 @@ I18N = {
     'ov_pillars_title': ('风险与结构的持续跟踪', 'Continuous Tracking of Risk & Structure'),
     'ov_pillars_intro': ('从金融压力、市场脆弱度、风险与参与度四个角度理解状态。分数越高，越需要关注。', 'Understanding market state through financial stress, fragility, risk, and participation. Higher scores warrant more attention.'),
     'ov_trend_eyebrow': ('TREND / 变化', 'TREND'),
-    'ov_trend_title': ('市场状态的长期变化', 'Long-Term Change in Market State'),
+    'ov_trend_title': ('市场风险走势', 'Market risk over time'),
     'ov_trend_intro': ('滚动 5 年的模型综合分数变化，窗口随数据截止日向前滚动。', 'Rolling 5-year composite score changes; window rolls forward with data cutoff dates.'),
     'ov_archive_eyebrow': ('ARCHIVE / 每日快照', 'ARCHIVE'),
-    'ov_archive_title': ('历史观察记录', 'Historical Observation Records'),
-    'ov_archive_intro': ('选择日期回看当时的市场状态。共 {0} 份归档。', 'Select a date to review the market state at that time. {0} archives in total.'),
+    'ov_archive_title': ('每日快照', 'Daily snapshots'),
+    'ov_archive_intro': ('共 {0} 份历史记录', '{0} archived observations'),
     'ov_research_eyebrow': ('RESEARCH / 研究', 'RESEARCH'),
-    'ov_research_title': ('近期市场研究', 'Recent Market Research'),
+    'ov_research_title': ('近期市场研究', 'Market insights'),
     'snapshot_view': ('查看 →', 'View →'),
     # Research
-    'research_title': ('研究档案', 'Research Archive'),
-    'research_head': ('研究，让观察有据可循。', 'Research grounds observation in evidence.'),
+    'research_title': ('研究观点', 'Insights'),
+    'research_head': ('研究观点', 'Insights'),
     'research_sub': ('从市场观察到独立专题，按研究方向阅读。', 'From market observations to independent studies, organized by research direction.'),
-    'research_pagination': ('研究分页', 'Research pagination'),
+    'research_pagination': ('研究分页', 'Insights pagination'),
     'research_page_label': ('第 {0} 页', 'Page {0}'),
     'research_page_range': ('第 {0}–{1} 篇，共 {2} 篇', '{0}–{1} of {2} reports'),
     'research_previous': ('← 上一页', '← Previous'),
@@ -191,25 +195,25 @@ I18N = {
     'report_id_label': ('正式编号：', 'Report ID: '),
     'sources_heading': ('来源与局限', 'Sources & Limitations'),
     'not_advice': ('仅供研究，不构成投资建议。历史表现不代表未来结果。', 'For research purposes only. Not investment advice. Past performance does not guarantee future results.'),
-    'empty_title': ('研究档案待整理', 'Research Archive Pending'),
+    'empty_title': ('研究档案待整理', 'No insights yet'),
     'empty_text': ('这一目录尚未发布报告，整理完成后将在这里收录。', 'No reports published in this section yet. They will appear here once organized.'),
-    'back_research': ('← 研究目录', '← Research'),
+    'back_research': ('← 全部观点', '← All insights'),
     'data_through': ('数据截至', 'Data through'),
     'published_at': ('发表于', 'Published'),
     'report_date': ('原报告生成日', 'Original report date'),
     'revised_at': ('修订于', 'Revised'),
     # Collections
     'col_market': ('市场周报与月报', 'Market Letters'),
-    'col_weekly': ('市场周报', 'Weekly Letters'),
-    'col_monthly': ('市场月报', 'Monthly Letters'),
+    'col_weekly': ('市场周报', 'Weekly'),
+    'col_monthly': ('市场月报', 'Monthly'),
     'col_weekly_desc': ('每周回看市场结构、风险与下一期观察条件。', 'A weekly review of market structure, risk, and conditions to watch next.'),
     'col_monthly_desc': ('按月整理市场变化与中期研究判断。', 'Monthly reviews of market developments and medium-term research.'),
     'col_market_label': ('MARKET LETTERS', 'MARKET LETTERS'),
     'col_market_desc': ('沿着周度与月度的时间刻度，梳理市场变化、风险与观察。', 'Tracking market changes, risk, and observations along weekly and monthly intervals.'),
-    'col_personal': ('专题研究', 'Thematic Research'),
+    'col_personal': ('专题研究', 'In Depth'),
     'col_personal_label': ('THEMATIC RESEARCH', 'THEMATIC RESEARCH'),
     'col_personal_desc': ('围绕具体问题展开研究，包括 WQS 等策略与风险专题。', 'Research around specific questions, including WQS and other strategy and risk topics.'),
-    'col_fomc': ('FOMC 政策研究', 'Policy Research'),
+    'col_fomc': ('美联储政策', 'Fed Policy'),
     'col_fomc_label': ('POLICY RESEARCH', 'POLICY RESEARCH'),
     'col_fomc_desc': ('关注美联储政策、沟通及其与市场的关系。', 'Examining Fed policy, communication, and their relationship with markets.'),
     'reports_count': ('份报告', 'reports'),
@@ -218,25 +222,25 @@ I18N = {
     # About
     'about_title': ('关于余势', 'About Residual Inertia'),
     'about_lede': ('从复杂中提炼判断，为思考留下空间。', 'Distilling judgment from complexity, leaving room for thought.'),
-    'founder_eyebrow': ('FOUNDER / 创始人', 'FOUNDER'),
+    'founder_eyebrow': ('创始人', 'Founder'),
     'founder_bio': ('创建 Residual Inertia｜余势，致力于把市场观察、实证研究与决策系统整合为可重复、可验证的研究基础设施。', 'Founded Residual Inertia, dedicated to integrating market observation, empirical research, and decision systems into repeatable, verifiable research infrastructure.'),
-    'founder_role': ('Residual Inertia 创始人、研究者与研究作者。', 'Founder of Residual Inertia, researcher and research author.'),
-    'founder_focus': ('研究方向涵盖量化投资、资产定价、宏观市场、市场风险、金融数据与 AI 辅助研究基础设施。', 'Research interests include quantitative investing, asset pricing, macro markets, market risk, financial data and AI-assisted research infrastructure.'),
-    'founder_works': ('研究与外部论文记录', 'Research and external paper records'),
+    'founder_role': ('Residual Inertia 创始人、研究者与研究作者。', 'Founder and researcher at Residual Inertia.'),
+    'founder_focus': ('研究方向涵盖量化投资、资产定价、宏观市场、市场风险、金融数据与 AI 辅助研究基础设施。', 'His work spans quantitative investing, asset pricing, macroeconomics, market risk and the use of AI in financial research.'),
+    'founder_works': ('研究与外部论文记录', 'Selected publications'),
     'paper_external': ('外部发表／工作论文记录', 'External publication / working paper record'),
     'paper_local_version': ('本站版本', 'Local version'),
     'author_manuscript': ('作者稿', 'Author manuscript'),
     'working_paper_draft': ('工作论文草稿', 'Working paper draft'),
     'view_doi': ('查看 DOI 论文记录', 'View DOI publication'),
-    'hub_directions': ('研究方向与作者', 'Research directions and authors'),
-    'research_desc': ('Residual Inertia（余势）的研究档案，收录 Taiyang Feng 与合著者的市场周报、专题论文和 FOMC 政策研究，保留作者、数据截止日、版本与原始资料链接。', 'Research from Residual Inertia by Taiyang Feng and collaborators: market letters, thematic papers and FOMC policy research, with authorship, data cutoffs, versions and original sources.'),
+    'hub_directions': ('研究方向与作者', 'Topics and authors'),
+    'research_desc': ('Residual Inertia（余势）的研究档案，收录 Taiyang Feng 与合著者的市场周报、专题论文和 FOMC 政策研究，保留作者、数据截止日、版本与原始资料链接。', 'Weekly market commentary, in-depth analysis and Federal Reserve policy insights from Taiyang Feng and contributors at Residual Inertia.'),
     'scholarly_label': ('学术研究', 'Scholarly Research'),
     'scholarly_desc': ('专题研究中的学术论文，保留合著署名、作者稿版本与 SSRN 外部记录。', 'Academic papers within thematic research, with coauthorship, manuscript versions and external SSRN records.'),
-    'related_research': ('相关研究与观察', 'Related research and observations'),
-    'research_process': ('研究流程与市场系统', 'Research process and market systems'),
-    'research_process_desc': ('市场概览保留模型状态及各项数据日期；每日快照记录当时的公开读数、来源质量与核验标识。周报和政策研究结合这些观察形成文字判断，学术论文保留各自的方法、作者及版本说明。模型读数不等同于实际持仓，也不替代研究中的假设与局限。', 'Market Overview preserves model states and source dates; daily snapshots record public readings, source quality and verification identifiers. Letters and policy research develop written views from these observations, while academic papers retain their own methods, authors and version notes. Model readings are not actual holdings and do not replace research assumptions or limitations.'),
-    'selected_work': ('研究与系统入口', 'Research and systems'),
-    'founder_card_label': ('创始人卡片，点击查看照片', 'Founder card, click to view photo'),
+    'related_research': ('相关研究与观察', 'Related insights'),
+    'research_process': ('研究流程与市场系统', 'How we work'),
+    'research_process_desc': ('市场概览保留模型状态及各项数据日期；每日快照记录当时的公开读数、来源质量与核验标识。周报和政策研究结合这些观察形成文字判断，学术论文保留各自的方法、作者及版本说明。模型读数不等同于实际持仓，也不替代研究中的假设与局限。', 'Every market snapshot records the date, source quality and an identifier for verification. Our weekly letters and policy analysis draw on these observations. Papers document the authors, methodology and revisions. Model readings describe market conditions and should be read alongside the limits of each study.'),
+    'selected_work': ('研究与系统入口', 'Explore our work'),
+    'founder_card_label': ('切换创始人照片', 'Toggle founder portrait'),
     'founder_portrait': ('肖像', 'portrait'),
     'disclosure_title': ('披露', 'Disclosure'),
     'disclosure_text': ('内容仅用于独立研究和信息分享，不构成针对任何个人的投资建议。模型仓位不代表实际账户仓位。回测、估算及历史表现均不能保证未来结果。', 'Content is for independent research and information sharing only, and does not constitute personalized investment advice. Model positions do not represent actual account positions. Backtests, estimates, and historical performance cannot guarantee future results.'),
@@ -254,7 +258,7 @@ SOURCES = {'市场研究': 'Market Research', '策略表现': 'Strategy Performa
 STATUS = {'current': ('当时已覆盖', 'Covered'), 'stale': ('当时滞后', 'Lagged'),
           'waiting': ('当时待补齐', 'Pending')}
 QUALITY = {'pass': ('通过', 'Pass'), 'warning': ('存在提示', 'Warning'), 'fail': ('未通过', 'Fail')}
-CATEGORIES = {'周报': ('周报', 'Weekly'), '月报': ('月报', 'Monthly'), '专题研究': ('专题研究', 'Thematic Research'), 'SSRN 论文': ('SSRN 论文', 'SSRN Paper'), 'FOMC研究': ('FOMC 政策研究', 'FOMC Policy Research')}
+CATEGORIES = {'周报': ('周报', 'Weekly'), '月报': ('月报', 'Monthly'), '专题研究': ('专题研究', 'In Depth'), 'SSRN 论文': ('SSRN 论文', 'SSRN Paper'), 'FOMC研究': ('美联储政策', 'Fed Policy')}
 
 
 def L(key):
@@ -318,7 +322,8 @@ SMART_NAV_JS = '''<script>
     function update(){
       ticking=false;
       const y=Math.max(0,view.scrollY);
-      if(y>lastY&&y>80)header.classList.add('masthead--hidden');
+      if(header.matches('.menu-visible')||header.querySelector('details[open]')){lastY=y;return;}
+      if(y>lastY&&y>header.offsetHeight)header.classList.add('masthead--hidden');
       else if(y<lastY){
         // Growing the embedded viewport can clamp scrollY at the bottom.
         const atEnd=workspace&&y>0&&y+view.innerHeight>=view.document.scrollingElement.scrollHeight-1;
@@ -328,9 +333,9 @@ SMART_NAV_JS = '''<script>
     }
     view.addEventListener('scroll',function(){if(!ticking){requestAnimationFrame(update);ticking=true;}},{passive:true});
   }
+  if(header)header.addEventListener('focusin',()=>header.classList.remove('masthead--hidden'));
   if(header&&workspace){
     const reveal=()=>header.classList.remove('masthead--hidden');
-    header.addEventListener('focusin',reveal);
     const measure=()=>header.style.setProperty('--header-height',header.offsetHeight+'px');
     measure();
     new ResizeObserver(measure).observe(header);
@@ -346,7 +351,7 @@ SMART_NAV_JS = '''<script>
     connect();
   }else if(header)trackScroll(window);
   if(flipCard){
-    function toggleFlip(){flipCard.classList.toggle('flipped');}
+    function toggleFlip(){flipCard.setAttribute('aria-pressed',String(flipCard.classList.toggle('flipped')));}
     flipCard.addEventListener('click',toggleFlip);
     flipCard.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleFlip();}});
   }
@@ -707,15 +712,19 @@ def out_dir():
     return OUT / 'en' if LANG == 'en' else OUT
 
 
+ACTIVE_COLUMNS = set()
+
+
 def footer(home=False):
     text = lambda cn, en: cn if LANG == 'zh' else en
-    research = ''.join(anchor(f'research/{kind}/index.html', L('col_'+kind)) for kind in ('weekly', 'monthly', 'personal', 'fomc'))
-    market = anchor('overview.html', L('nav_overview')) + anchor('overview.html#daily-snapshots', text('每日快照档案', 'Daily Snapshot Archive')) + anchor('global/index.html', L('nav_global'))
+    research = ''.join(anchor(f'research/{kind}/index.html', L('col_'+kind)) for kind in ('weekly', 'monthly', 'personal', 'fomc') if kind in ACTIVE_COLUMNS)
+    market = anchor('overview.html', L('nav_overview')) + anchor('overview.html#daily-snapshots', text('每日快照档案', 'Daily snapshots')) + anchor('global/index.html', L('nav_global'))
+    market += anchor('market-watch/index.html', text('市场追踪', 'Market Watch')) + anchor('factors/index.html', text('因子查询', 'Factor Lens'))
     account = f'''<a data-account-link data-login="{L('account_login')}" data-account="{L('account_label')}" href="{account_url("/auth/login?next=/account")}">{L('account_login')}</a>
-<a href="{account_url("/auth/register")}">{text('注册读者账户', 'Create Reader Account')}</a>
+<a href="{account_url("/auth/register")}">{text('注册读者账户', 'Create an account')}</a>
 <a data-import-report hidden href="{account_url("/auth/login?next=/research/manage")}">{text('报告管理', 'Manage Reports')}</a>'''
     about = anchor('about.html', L('nav_about')) + anchor('about.html#founder', L('home_founder')) + anchor('about.html#principles', text('品牌理念', 'Our Principles')) + anchor('about.html#disclosure', L('footer_disclosure'))
-    columns = [(L('nav_research'), research), (text('市场与系统', 'Markets & Systems'), market), ('MyRI', account), ('Residual Inertia', about)]
+    columns = [(L('nav_research'), research), (text('市场与系统', 'Markets'), market), ('MyRI', account), ('Residual Inertia', about)]
     navigation = ''.join(f'<section class="footer-column"><h2>{E(title)}</h2><div>{links}</div></section>' for title, links in columns)
     replay = f'<button type="button" class="intro-replay" data-intro-replay hidden aria-haspopup="dialog" aria-controls="home-intro">{text("重播开场", "Replay introduction")}<span aria-hidden="true">↻</span></button>' if home else ''
     top = f'<a class="footer-top" href="#top"><span>{text("返回顶部", "Back to top")}</span><span aria-hidden="true">↑</span></a>'
@@ -728,6 +737,7 @@ def footer(home=False):
 
 
 def shell(title, content, section='', description=None, indexable=True, schema_nodes=(), record=None):
+    full_workspace = ROUTE == 'factors/workspace/index.html'
     lang_attr = 'en' if LANG == 'en' else 'zh-CN'
     text = lambda zh, en: zh if LANG == 'zh' else en
     def nav_link(key, path, label):
@@ -737,14 +747,15 @@ def shell(title, content, section='', description=None, indexable=True, schema_n
         active = any(section == key for key, _, _ in items)
         links = ''.join(nav_link(*item) for item in items)
         return f'<details class="nav-group{" is-current" if active else ""}"><summary>{E(label)}<span aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></summary><div class="nav-dropdown">{links}</div></details>'
-    nav = '<div class="primary-navigation">' + nav_link('research', 'research/index.html', L('nav_research'))
+    nav = '<div id="site-links" class="primary-navigation">' + nav_link('research', 'research/index.html', L('nav_research'))
     nav += nav_group(text('市场观察', 'Markets'), [
         ('overview', 'overview.html', text('市场概览', 'Market Overview')),
         ('global', 'global/index.html', L('nav_global')),
         ('market-watch', 'market-watch/index.html', text('市场追踪', 'Market Watch'))])
-    nav += nav_group(text('研究工具', 'Tools'), [
-        ('factors', 'factors/index.html', text('因子查询', 'Factor Research'))])
-    nav += nav_link('about', 'about.html', L('nav_about')) + '</div>'
+    nav += nav_link('factors', 'factors/index.html', text('因子查询', 'Factor Lens'))
+    nav += nav_link('about', 'about.html', L('nav_about'))
+    nav += f'<a class="mobile-signin" data-account-link data-login="{L("account_login")}" data-account="{L("account_label")}" href="{account_url("/auth/login?next=/account")}">{L("account_login")}</a></div>'
+    menu = f'<button type="button" class="menu-trigger" aria-label="{text("导航菜单","Navigation menu")}" aria-expanded="false" aria-controls="site-links" hidden><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2 8H22"/><path d="M2 16H22"/></svg></button>'
     toggle_label = 'EN' if LANG == 'zh' else '中文'
     canonical = production_url(ROUTE, LANG)
     desc = description or CONFIG.get('description_en' if LANG == 'en' else 'description', CONFIG['description'])
@@ -777,9 +788,10 @@ def shell(title, content, section='', description=None, indexable=True, schema_n
 <script defer src="{url('assets/site-motion.js')}?v={MOTION_VERSION}"></script>
 {f'<script defer src="{url("assets/market-chart.js")}?v={CHART_VERSION}"></script>' if 'data-market-chart' in content else ''}
 <script defer src="{url('assets/archive-browser.js')}?v={ARCHIVE_VERSION}"></script>
-</head><body id="top"{' class="global-page"' if section == 'global' else ' class="home-page"' if section == 'home' else ' class="factors-page"' if section == 'factors' else ' class="research-page"' if section == 'research' else ''}>{home_intro() if section == 'home' else ''}<a class="skip" href="#main">{L('skip')}</a><header class="masthead"><div class="wrap header-inner">
+<link rel="stylesheet" href="{url('assets/edition.css')}?v={EDITION_VERSION}"><script defer src="{url('assets/edition.js')}?v={EDITION_VERSION}"></script>
+</head><body id="top" data-section="{section}"{' data-article' if record else ''}{' class="global-page"' if section == 'global' else ' class="home-page"' if section == 'home' else ' class="factors-page"' if full_workspace else ' class="lens-page"' if section == 'factors' else ' class="research-page"' if section == 'research' else ''}>{home_intro() if section == 'home' else ''}<a class="skip" href="#main">{L('skip')}</a><header class="masthead"><div class="wrap header-inner">
 {anchor('index.html', '<img src="'+url('assets/brand/RI-horizontal-white.svg')+'" alt="Residual Inertia | 余势" width="260" height="64">', 'brand')}
-<nav aria-label="{L('nav_aria')}">{nav}<button type="button" class="site-search-toggle" data-site-search-open aria-label="{L('site_search')}" aria-haspopup="dialog" aria-controls="site-search-dialog" aria-expanded="false" hidden>{search_icon()}</button><a class="account-link" data-account-link data-login="{L('account_login')}" data-account="{L('account_label')}" data-manage="{L('account_label')}" href="{account_url("/auth/login?next=/account")}">{L('account_login')}</a><a class="lang-toggle" href="{E(other_lang_url())}">{toggle_label}</a></nav></div></header><main id="main" class="wrap{' global-main' if section == 'global' else ' factors-main' if section == 'factors' else ''}">{content}</main>
+<nav aria-label="{L('nav_aria')}">{menu}{nav}<button type="button" class="site-search-toggle" data-site-search-open aria-label="{L('site_search')}" aria-haspopup="dialog" aria-controls="site-search-dialog" aria-expanded="false" hidden>{search_icon()}</button><a class="account-link" data-account-link data-login="{L('account_login')}" data-account="{L('account_label')}" data-manage="{L('account_label')}" href="{account_url("/auth/login?next=/account")}">{L('account_login')}</a><a class="lang-toggle" href="{E(other_lang_url())}">{toggle_label}</a></nav></div></header><main id="main" class="wrap{' global-main' if section == 'global' else ' factors-main' if full_workspace else ''}">{content}</main>
 {site_search_dialog()}{footer(home=section == 'home')}{SMART_NAV_JS}</body></html>'''
 
 
@@ -903,34 +915,13 @@ def head(kicker, title, text=''):
     return f'<div class="pagehead"><p class="eyebrow">{E(kicker)}</p><h1>{E(title)}</h1><p class="lede">{E(text)}</p></div>'
 
 
-def cover_kline():
-    # A decorative brand motif, never market data or a model output.
-    candles = []
-    previous = 60
-    for i in range(18):
-        close = max(15, min(105, 60 + math.sin(i * .8) * 14 + math.cos(i * 1.4) * 8))
-        top = min(previous, close)
-        color = '#5d8f7e' if close <= previous else '#c86159'
-        x = i * 40 + 20
-        candles.append(f'<line x1="{x}" y1="{max(5, top-8-(i%4)*2):.1f}" x2="{x}" y2="{min(115, max(previous,close)+8+(i%3)*3):.1f}" stroke="{color}" stroke-width="1.5"/>')
-        candles.append(f'<rect x="{x-11}" y="{top:.1f}" width="22" height="{max(2, abs(close-previous)):.1f}" fill="{color}" rx="1"/>')
-        previous = close
-    return '<svg class="cover-kline" viewBox="0 0 720 120" preserveAspectRatio="none" aria-hidden="true" focusable="false"><defs><clipPath id="kline-clip"><rect id="kline-clip-rect" width="720" height="120"/></clipPath></defs><g clip-path="url(#kline-clip)">' + ''.join(candles) + '</g></svg>'
-
-
 def cover():
-    hero = E(CONFIG.get('hero_en' if LANG == 'en' else 'hero', '')).replace('，', '，<br>')
-    eyebrow = 'RESIDUAL INERTIA' if LANG == 'en' else 'RESIDUAL INERTIA | 余势'
-    return f'''<section class="brand-cover" id="hero" aria-label="Residual Inertia">
-<div class="cover-copy"><p class="eyebrow">{eyebrow}</p>
-<h1>{hero}</h1><div class="cover-description"><span class="cover-rule" aria-hidden="true"></span>
-<p>{L('cover_system')}</p></div>
-<div class="cover-actions">{anchor('research/index.html', action_content(L('cover_read')), 'cover-primary')}{action_link('overview.html', L('cover_overview'), 'cover-secondary')}</div></div>
-<div class="cover-emblem"><span class="emblem-wordmark">Residual Inertia | 余势</span>
-<img src="{url('assets/brand/RI-symbol-reverse.svg')}" alt="" width="232" height="164">
-<div class="emblem-caption"><p>{E(CONFIG['brandLine'])}</p></div></div>
-</section>
-'''
+    headline = E(CONFIG['hero_en' if LANG == 'en' else 'hero']).replace(', ', ',</span> <span>', 1)
+    return f'''<section class="frontispiece" id="hero" aria-label="Residual Inertia">
+<div class="lead-copy"><p class="lead-label">{L('cover_system')}</p>
+<h1><span>{headline}</span></h1>
+<div class="lead-actions">{anchor('research/index.html', E(L('cover_read')), 'edition-button')}{anchor('overview.html', E(L('cover_overview')), 'edition-button')}</div>
+</div>{ribbon()}</section>'''
 
 
 def homepage(latest, research):
@@ -942,21 +933,24 @@ def homepage(latest, research):
         for i, r in enumerate(featured):
             title = E(rfield(r, 'title'))
             summary = f'<p class="home-story-summary">{E(rfield(r, "summary"))}</p>' if i == 0 else ''
-            cards.append(f'<article class="home-story{" home-story-lead" if i == 0 else ""}"><a href="{url("research/"+r["slug"]+".html")}"><div class="home-story-meta"><span>{E(category_label(r["category"]))}</span><time datetime="{E(r["published"])}">{E(r["published"])}</time></div><h3>{title}</h3>{summary}</a></article>')
-        content += f'<section class="home-editorial" aria-labelledby="featured-title"><div class="editorial-heading"><h2 id="featured-title">{text("最新研究", "Latest research")}</h2>{action_link("research/index.html", text("全部研究", "All research"))}</div><div class="home-stories">{"".join(cards)}</div></section>'
+            image = report_image(r, eager=True) if i == 0 else ''
+            cards.append(f'<article class="home-story{" home-story-lead" if i == 0 else ""}"><a href="{url("research/"+r["slug"]+".html")}">{image}<div class="home-story-copy"><div class="home-story-meta"><span>{E(category_label(r["category"]))}</span><time datetime="{E(r["published"])}">{E(r["published"])}</time></div><h3>{title}</h3>{summary}</div></a></article>')
+        content += f'<section class="home-editorial" aria-labelledby="featured-title"><div class="editorial-heading"><h2 id="featured-title">{text("最新观点", "Latest insights")}</h2>{action_link("research/index.html", text("全部观点", "All insights"))}</div><div class="home-stories">{"".join(cards)}</div></section>'
     m = latest['market']
-    content += f'''<section class="home-market" aria-labelledby="home-market-title"><div><h2 id="home-market-title">{text('市场观察', 'Market snapshot')}</h2><p class="home-market-date">{L('data_as_of')} {shortdate(m['regimeDate'])}</p>{action_link('overview.html', text('查看市场概览', 'Market overview'))}</div><div class="home-market-reading"><span>{text('综合市场状态', 'Market regime')}</span><strong class="tone-{score_tone(m['regimeScore'])}">{E(state_label(m['regimeState']))}</strong></div><div class="home-market-score"><span>{text('风险评分', 'Risk score')}</span><strong>{number(m['regimeScore'])}<small> / 100</small></strong></div></section>'''
+    series = json.loads((ROOT/'content/market/regime-history.json').read_text(encoding='utf-8'))
+    mini = sparkline(series['points'], m['regimeDate'], LANG)
+    content += f'''<section class="reading-strip" aria-labelledby="home-market-title"><a href="{url("overview.html")}"><div><h2 id="home-market-title">{text('市场观察', 'Market snapshot')}</h2><time datetime="{E(m["regimeDate"])}">{shortdate(m["regimeDate"])}</time></div><div class="strip-regime"><span>{text('市场状态', 'Market regime')}</span><strong class="tone-{score_tone(m['regimeScore'])}">{E(state_label(m['regimeState']))}</strong></div><div class="strip-score"><span>{text('风险评分', 'Risk score')}</span><strong>{number(m['regimeScore'])}<small> / 100</small></strong></div>{mini}</a></section>'''
     tools = [
-        ('factors/index.html', text('因子查询', 'Factor Research'), text('查询公司画像、因子评分与历史排名。', 'Explore company profiles, factor scores and historical ranks.')),
-        ('market-watch/index.html', text('市场追踪', 'Market Watch'), text('追踪内部人交易与交割失败披露。', 'Follow insider filings and failures to deliver.')),
-        ('global/index.html', text('全球态势', 'Global Pulse'), text('从地图观察全球事件与航运变化。', 'Explore global events and shipping developments on the map.'))]
+        ('factors/index.html', text('因子查询', 'Factor Lens'), text('查询公司画像、因子评分与历史排名。', 'Compare company profiles, factor scores and rankings over time.')),
+        ('market-watch/index.html', text('市场追踪', 'Market Watch'), text('追踪内部人交易与交割失败披露。', 'Track insider trades and failures to deliver.')),
+        ('global/index.html', text('全球态势', 'Global Pulse'), text('从地图观察全球事件与航运变化。', 'Map global events and changes in shipping activity.'))]
     tool_icons = [
         '<path d="M4 28V18h6v10m7 0V10h6v18m7 0V3h6v25"/>',
         '<path d="M2 25l9-11 8 5L31 4m-1 15h7M33.5 15.5v7"/><circle cx="10" cy="14" r="3"/>',
         '<circle cx="20" cy="16" r="14"/><ellipse cx="20" cy="16" rx="7" ry="14"/><path d="M6 16h28M9 7h22M9 25h22"/>']
     entries = ''.join(f'<a href="{url(route)}"><svg class="tool-mark" viewBox="0 0 40 32" aria-hidden="true">{icon}</svg><h3>{E(title)}</h3><p>{E(desc)}</p></a>' for (route, title, desc), icon in zip(tools, tool_icons))
-    content += f'<section class="home-tools" aria-labelledby="home-tools-title"><h2 id="home-tools-title">{text("研究与观察工具", "Research & monitoring tools")}</h2><div>{entries}</div></section>'
-    content += f'<section class="home-about"><h2>{text("关于余势", "About Residual Inertia")}</h2><div><p>{text("以市场观察、实证研究与可验证的方法，建立独立的投资研究与决策系统。", "Independent investment research and decision systems, grounded in market observation, empirical research and verifiable methods.")}</p>{action_link("about.html", text("了解我们", "Our approach"))}</div></section>'
+    content += f'<section class="home-tools" aria-labelledby="home-tools-title"><h2 id="home-tools-title">{text("研究与观察工具", "Research tools")}</h2><div>{entries}</div></section>'
+    content += f'<section class="home-about"><h2>{text("关于余势", "About Residual Inertia")}</h2><div><p>{text("以市场观察、实证研究与可验证的方法，建立独立的投资研究与决策系统。", "We study financial markets with data and build tools to test how investment ideas hold up over time.")}</p>{action_link("about.html", text("了解我们", "Our approach"))}</div></section>'
     return content
 
 
@@ -968,9 +962,8 @@ def principles():
         ('Independence', L('principle_independence'), L('principle_independence_desc')),
     ]
     def card(en, cn, text):
-        span = f'<span>{cn}</span>' if cn != en else ''
-        return f'<div><h3>{en}{span}</h3><p>{text}</p></div>'
-    return '<section class="principles" id="principles" aria-labelledby="principles-title"><p class="eyebrow">' + L('principles_eyebrow') + '</p><h2 id="principles-title">' + L('principles_title') + '</h2><div class="principle-grid">' + ''.join(card(*item) for item in items) + '</div></section>'
+        return f'<div><h3>{E(cn if LANG == "zh" else en)}</h3><p>{E(text)}</p></div>'
+    return '<section class="principles" id="principles" aria-labelledby="principles-title"><h2 id="principles-title">' + L('principles_title') + '</h2><div class="principle-grid">' + ''.join(card(*item) for item in items) + '</div></section>'
 
 
 def metrics(s):
@@ -1081,44 +1074,82 @@ def latest_reading(snapshots):
     return archived
 
 
-def overview_reading(s):
+def overview_reading(s, *, on_detail=False):
     m = s['market']
-    brief = s.get('brief', {})
-    if LANG == 'en':
-        posture = f"Composite state {state_label(m['regimeState'])}, score {number(m['regimeScore'])} / 100, breadth {number(m['breadth'], True)}."
-    else:
-        posture = brief.get('posture', f"综合状态 {m['regimeState']}。")
     tone = 'tone-' + score_tone(m['regimeScore'])
-    stamp = L('updated_label') + ' ' + E(s['capturedAt'].replace('T', ' ').replace('Z', ' UTC')) if s.get('kind') == 'current' else E(s['observationDate']) + ' ' + L('archived_label')
-    return f'<section class="reading-card {tone}"><div class="reading-main"><p class="eyebrow">{L("reading_eyebrow")}</p><h2 class="reading-state">{E(state_label(m["regimeState"]))}</h2><p class="reading-posture">{E(posture)}</p><p class="reading-caption">{L("composite_cutoff")} {shortdate(m["regimeDate"])}<br>{stamp}</p>{model_note(m, LANG)}</div><div class="reading-score"><span class="mono score-value">{number(m["regimeScore"])}</span><small>/ 100</small><span class="score-label">{L("score_label")}</span></div><div class="reading-foot">{action_link(reading_route(s), L("current_read") if s.get("kind") == "current" else L("read_full"))}</div></section>'
+    as_of = shortdate(m['regimeDate'])
+    current = s.get('kind') == 'current'
+    if current:
+        stamp = datetime.fromisoformat(s['capturedAt'].replace('Z', '+00:00'))
+        formatted = stamp.astimezone(timezone.utc).strftime('%Y-%m-%d %H:%M UTC') if stamp.tzinfo else stamp.strftime('%Y-%m-%d %H:%M')
+        status = f'{L("updated_label")} <time datetime="{E(s["capturedAt"])}" title="{E(s["capturedAt"])}">{formatted}</time>'
+    else:
+        status = E(s['observationDate']) + ' ' + L('archived_label')
+    rollup = '' if on_detail else action_link(reading_route(s), L('current_read') if current else L('read_full'))
+    breadth_date = shortdate(m['breadthDate'])
+    breadth_date = ' · ' + breadth_date if breadth_date != as_of else ''
+    return f'''<section class="reading-card {tone}">
+<div class="reading-main"><p class="eyebrow">{L('reading_eyebrow')}</p><h2 class="reading-state">{E(state_label(m["regimeState"]))}</h2>
+<p class="reading-posture">{L('m_breadth')} <b>{number(m['breadth'], True)}</b>{breadth_date}</p>
+<p class="reading-caption">{L("composite_cutoff")} <time datetime="{as_of}">{as_of}</time></p></div>
+<div class="reading-score"><span class="score-label">{L("score_label")}</span><div><span class="mono score-value">{number(m['regimeScore'])}</span><small> / 100</small></div></div>
+<div class="reading-foot"><span>{status}</span>{rollup}</div></section>'''
 
 
-def research_cards(research):
+def report_image(report, eager=False):
+    variant = report_variant(report)
+    subject = {'weekly':'mountain', 'monthly':'topography', 'personal':'topography', 'fomc':'policy'}[variant]
+    if not eager:
+        photo, drawing = artwork(variant, report.get('dataThrough'), report['slug'])
+        if drawing:
+            return f'<div class="story-art story-art-{variant} graphic" aria-hidden="true">{drawing}</div>'
+        subject = photo or subject
+    src = url(f'assets/brand/research-cover-{subject}.jpg')
+    loading = 'eager' if eager else 'lazy'
+    return f'<div class="story-art story-art-{variant}" aria-hidden="true"><img src="{src}" alt="" loading="{loading}" decoding="async" width="800" height="500"></div>'
+
+
+def published_cover(r, title):
+    """Keep the original cover artwork, titles and series badges in the archive."""
+    labels = {'专题研究': ('专题研究','Thematic Research'), 'FOMC研究': ('FOMC 政策研究','FOMC Policy Research')}
+    label = labels.get(r['category'])
+    category = label[1 if LANG == 'en' else 0] if label else category_label(r['category'])
+    variant = report_variant(r)
+    series = {'weekly':'WEEKLY REVIEW','monthly':'MONTHLY LETTER','personal':'THEMATIC RESEARCH','fomc':'POLICY / FOMC'}[variant]
+    issue, separator, cover_title = title.partition(': ' if LANG == 'en' else '：')
+    if not separator:
+        issue, cover_title = '', title
+    identity = r.get('researchId', '')
+    if not identity and r.get('ssrnUrl'):
+        match = re.search(r'abstract_id=(\d+)', r['ssrnUrl'])
+        identity = 'SSRN / ' + match[1] if match else 'SSRN'
+    if r.get('dataThrough'):
+        date_note = L('data_through') + ' ' + r['dataThrough']
+    else:
+        date_note = (r.get('dateLabel_en', L('published_at')) if LANG == 'en' else r.get('dateLabel', L('published_at'))) + ' ' + r['published']
+    return f'''<div class="report-cover report-cover-{variant}">
+<div class="report-cover-top"><span class="report-brand">Residual Inertia | 余势</span><span class="report-category">{E(category)}</span></div>
+<div class="report-title-block"><p class="report-series">{series}</p>{('<p class="report-issue">'+E(issue)+'</p>') if issue else ''}<h3>{E(cover_title)}</h3></div>
+<div class="report-cover-bottom"><span class="mono">{E(identity)}</span><span>{E(date_note)}</span></div></div>'''
+
+
+def research_cards(research, *, archive=False):
     cards = []
     for r in research:
         title = rfield(r, 'title')
         summary = rfield(r, 'summary')
-        group = collection(r)
-        assert group in COLLECTIONS, 'Unknown research collection'
-        variant = report_variant(r)
-        series = {'weekly':'WEEKLY REVIEW','monthly':'MONTHLY LETTER','personal':'THEMATIC RESEARCH','fomc':'POLICY / FOMC'}[variant]
-        issue, separator, cover_title = title.partition(': ' if LANG == 'en' else '：')
-        if not separator:
-            issue, cover_title = '', title
-        identity = r.get('researchId', '')
-        if not identity and r.get('ssrnUrl'):
-            match = re.search(r'abstract_id=(\d+)', r['ssrnUrl'])
-            identity = 'SSRN / ' + match[1] if match else 'SSRN'
-        if r.get('dataThrough'):
-            date_note = L('data_through') + ' ' + r['dataThrough']
-        else:
-            date_note = (r.get('dateLabel_en', L('published_at')) if LANG == 'en' else r.get('dateLabel', L('published_at'))) + ' ' + r['published']
-        subtitle = f'<p class="research-subtitle">{E(rfield(r, "subtitle"))}</p>' if r.get('subtitle') else ''
-        cover = f'''<div class="report-cover report-cover-{variant}">
-<div class="report-cover-top"><span class="report-brand">Residual Inertia | 余势</span><span class="report-category">{E(category_label(r['category']))}</span></div>
-<div class="report-title-block"><p class="report-series">{series}</p>{('<p class="report-issue">'+E(issue)+'</p>') if issue else ''}<h3>{E(cover_title)}</h3></div>
-<div class="report-cover-bottom"><span class="mono">{E(identity)}</span><span>{E(date_note)}</span></div></div>'''
-        cards.append(f'<article class="research-card report-card"><a class="report-card-link" href="{url("research/"+r["slug"]+".html")}" aria-label="{E(title)}">{cover}<div class="report-card-body">{subtitle}<p class="research-summary">{E(summary)}</p><div class="card-foot"><div class="report-byline"><span>{E(author_display(r))}</span><time class="mono" datetime="{E(r["published"])}">{E(r["published"])}</time></div><span class="report-readmore">{action_content(L("read_full_article"))}</span></div></div></a></article>')
+        assert collection(r) in COLLECTIONS, 'Unknown research collection'
+        series = category_label(r['category'])
+        cutoff = r.get('dataThrough')
+        publication_date = f'<time datetime="{E(r["published"])}">{E(r["published"])}</time>'
+        stamp = f'<span class="story-cutoff">{L("data_through")} {E(cutoff)}</span>' if cutoff and cutoff != r['published'] else ''
+        cards.append(f'''<article class="research-card report-card">
+<a class="report-card-link" href="{url("research/"+r["slug"]+".html")}" aria-label="{E(title)}">
+{published_cover(r, title) if archive else report_image(r)}
+<div class="story-meta"><span>{E(series)}</span>{publication_date}</div>
+<div class="insight-copy"><h3>{E(title)}</h3><p class="insight-excerpt">{E(summary)}</p></div>
+<div class="insight-byline"><span>{E(author_display(r))}</span>{stamp}{publication_date if archive else ''}</div>
+</a></article>''')
     return '<div class="research-grid">' + ''.join(cards) + '</div>'
 
 
@@ -1144,8 +1175,9 @@ def report_variant(r):
 def research_navigation(research, active='all'):
     items = [('all', 'research/index.html', L('research_all'), len(research))]
     items += [(key, f'research/{key}/index.html', L('col_'+key), sum(report_variant(r) == key for r in research)) for key in ('weekly','monthly','personal','fomc')]
+    items = [item for item in items if item[-1] or item[0] in (active, 'all')]
     links = ''.join(f'<a class="filter-{key}" href="{url(route)}"' + (' aria-current="page"' if key == active else '') + f'>{E(label)}<span class="mono">{count}</span></a>' for key, route, label, count in items)
-    return f'<nav class="research-filter" aria-label="{L("research_categories")}">{links}</nav>'
+    return f'<div class="library-bar"><nav class="research-filter" aria-label="{L("research_categories")}">{links}</nav></div>'
 
 
 RESEARCH_PAGE_SIZE = 6
@@ -1163,7 +1195,7 @@ def research_library(reports, page=1, base='research', empty=''):
     total_pages = research_page_count(reports)
     assert 1 <= page <= total_pages, 'Invalid research page'
     start = (page - 1) * RESEARCH_PAGE_SIZE
-    body = '<section class="research-library" aria-label="' + L('research_title') + '">' + (research_cards(reports[start:start + RESEARCH_PAGE_SIZE]) if reports else empty)
+    body = '<section class="research-library" aria-label="' + L('research_title') + '">' + (research_cards(reports[start:start + RESEARCH_PAGE_SIZE], archive=True) if reports else empty)
     if total_pages > 1:
         def page_link(number, label, cls=''):
             return f'<a class="{cls}" href="{url(research_page_route(base, number))}" aria-label="{E(L("research_page_label").format(number))}"' + (' aria-current="page"' if number == page else '') + f'>{label}</a>'
@@ -1179,17 +1211,23 @@ def research_library(reports, page=1, base='research', empty=''):
     return body + '</section>'
 
 
+def insight_header(research, key='all'):
+    title = L('research_head') if key != 'market' else L('col_market')
+    return f'<div class="section-head insight-head"><h1>{E(title)}</h1>{view_switch(LANG)}</div>' + research_navigation(research, key)
+
+
 def research_landing(research, page=1):
-    body = head('RESEARCH ARCHIVE', L('research_head'), L('research_sub')) + research_navigation(research)
+    body = insight_header(research)
     body += f'<p class="library-actions"><a class="report-import" data-import-report href="{account_url("/auth/login?next=/research/manage")}" hidden>{L("import_report")}</a></p>'
-    body += '<p class="eyebrow">' + ('最新研究' if LANG == 'zh' else 'Latest Research') + '</p>' if page == 1 else ''
     body += research_library(research, page)
     if page == 1:
         items = []
         for key in ('weekly', 'monthly', 'personal', 'fomc', 'scholarly'):
             scholarly = key == 'scholarly'
             reports = [r for r in research if (bool(external_publications(r)) if scholarly else report_variant(r) == key)]
-            latest = max(reports, key=lambda r: r.get('dataThrough') or r['published']) if reports else None
+            if not reports:
+                continue
+            latest = max(reports, key=lambda r: r.get('dataThrough') or r['published'])
             route = 'research/personal/index.html#scholarly-research' if scholarly else 'research/' + key + '/index.html'
             label, desc = (L('scholarly_label'), L('scholarly_desc')) if scholarly else (L('col_' + key), L('col_' + key + '_desc'))
             latest_link = action_link('research/' + latest['slug'] + '.html', rfield(latest, 'title')) if latest else L('empty_text')
@@ -1217,7 +1255,7 @@ def about(research=()):
     works_markup = ('<div class="founder-works"><h3>' + L('founder_works') + '</h3><ul class="action-list publication-list">' + ''.join(works) + '</ul></div>') if works else ''
     founder_intro = f'''<section class="founder-section" id="founder" aria-labelledby="founder-title">
 <div class="founder-card">
-<div class="founder-flip-card" role="button" tabindex="0" aria-label="{L('founder_card_label')}">
+<div class="founder-flip-card" role="button" tabindex="0" aria-pressed="false" aria-label="{L('founder_card_label')}">
 <div class="founder-flip-inner">
 <div class="founder-flip-front">
 <img src="{url('assets/brand/RI-symbol-reverse.svg')}" alt="Residual Inertia" width="120" height="85">
@@ -1230,29 +1268,29 @@ def about(research=()):
 <div class="founder-bio">
 <p class="eyebrow">{L('founder_eyebrow')}</p>
 <h2 id="founder-title">{E(CONFIG['founder'])}</h2>
-<p class="brand-line">{E(CONFIG.get('brandLine', ''))}</p>
-<p>{L('founder_bio')}</p>
-<p>{L('founder_role')}</p><p class="caption">{L('founder_focus')}</p>
+<p>{L('founder_role')}</p><p>{L('founder_focus')}</p>
 </div>
 </div>
 {works_markup}
 </section>'''
     if LANG == 'en':
-        intro_text = f'''<article class="prose about-intro">
-<p>Residual Inertia is an independent investment research and decision systems platform founded by {E(CONFIG['founder'])}. The platform focuses on quantitative investing, asset pricing, macro markets, financial data, and AI-driven research infrastructure, integrating market observations, empirical research, models, and tools into a repeatable, verifiable research workflow.</p>
-<p>Residual Inertia believes that good research does not necessarily come from more complex models, but from clearer questions, more reliable evidence, and methods that can be continuously tested and improved. The platform adheres to Evidence before narrative. Process before prediction. From market state monitoring and thematic research to dashboards, data systems, and research workflows, Residual Inertia aims to gradually build research infrastructure that accumulates over time, iterates continuously, and genuinely serves investment decisions.</p>
-</article>'''
+        statement = 'We study how markets change and what those changes mean for investors.'
+        focus = f'{E(CONFIG["founder"])} founded Residual Inertia as an independent platform for investment research. We bring together quantitative investing, asset pricing and macroeconomics.'
+        process_text = 'We start with a market observation, turn it into a question and test it against data. Publishing our methods lets readers retrace each step and revisit the results.'
     else:
-        intro_text = f'''<article class="prose about-intro">
-<p>Residual Inertia｜余势是由 {E(CONFIG['founder'])} 创建的独立投资研究与决策系统平台。平台聚焦量化投资、资产定价、宏观市场、金融数据与 AI 驱动的研究基础设施，并将市场观察、实证研究、模型与工具整合进一个可重复、可验证的研究流程。</p>
-<p>Residual Inertia 相信，好的研究并不一定来自更复杂的模型，而来自更清晰的问题、更可靠的证据，以及能够被持续检验和改进的方法。平台坚持 Evidence before narrative. Process before prediction. 从市场状态监测、专题研究，到 Dashboard、数据系统与研究工作流，Residual Inertia 希望逐步建立一套能够长期积累、持续迭代，并真正服务于投资决策的研究基础设施。</p>
-</article>'''
+        statement = '我们研究市场如何变化，以及这些变化对投资者意味着什么。'
+        focus = f'余势是由 {E(CONFIG["founder"])} 创立的独立投资研究平台，研究方向涵盖量化投资、资产定价与宏观市场。'
+        process_text = '我们从市场观察中提出问题，用数据检验判断。每项研究都记录所用的方法，方便读者回看、复核。'
+    parts = [('principles', '研究原则', 'Principles'), ('founder', '创始人', 'Founder'), ('research-process', '研究方法', 'Process'), ('disclosure', '披露', 'Disclosure')]
+    links = ''.join(f'<a href="#{key}">{cn if LANG=="zh" else en}</a>' for key,cn,en in parts)
+    intro_text = f'''<div class="section-head about-head"><h1>{L("about_title")}</h1><nav aria-label="{L("nav_about")}" class="jump">{links}</nav></div>
+<article class="about-intro"><p>{statement}</p><div><p>{focus}</p><p>{process_text}</p></div></article>'''
     selected = [('research/weekly/index.html', L('col_weekly')), ('research/fomc/index.html', L('col_fomc')),
                 ('research/personal/index.html', L('col_personal')), ('research/personal/index.html#scholarly-research', L('scholarly_label')),
                 ('overview.html', L('nav_overview')), ('global/index.html', L('nav_global'))]
     process = '<article class="prose"><h2 id="research-process">' + L('research_process') + '</h2><p>' + L('research_process_desc') + '</p>'
     process += '<h3>' + L('selected_work') + '</h3><ul class="action-list">' + ''.join('<li>' + action_link(route, label) + '</li>' for route, label in selected) + '</ul></article>'
-    return head('ABOUT / RESIDUAL INERTIA', L('about_title'), L('about_lede')) + intro_text + principles() + founder_intro + process + f'''<article class="prose">
+    return intro_text + principles() + founder_intro + process + f'''<article class="prose">
 <h2 id="disclosure">{L('disclosure_title')}</h2><p>{L('disclosure_text')}</p></article>'''
 
 
@@ -1283,14 +1321,14 @@ def related_reports(record, research):
 
 def research_article(r, research=()):
     back_key = report_variant(r) if r['category'] in ('周报', '月报') else collection(r)
-    body = action_link('research/' + back_key + '/index.html', '← ' + L('col_'+back_key), 'back')
+    body = f'<nav class="article-path" aria-label="{L("research_categories")}">{anchor("research/index.html", L("nav_research"))}<span aria-hidden="true">/</span>{anchor("research/" + back_key + "/index.html", L("col_" + back_key))}</nav>'
     date_label = rfield(r, 'dateLabel') or L('report_date')
     dates = f'{date_label} {r["published"]}'
     if r.get('updated'):
         dates += f' · {L("revised_at")} {r["updated"]}'
     if r.get('dataThrough'):
         dates += f' · {L("data_through")} {r["dataThrough"]}'
-    body += head(category_label(r['category']) + ' / RESEARCH', rfield(r, 'title'), dates)
+    body += '<div class="pagehead"><h1>' + E(rfield(r, 'title')) + '</h1><p class="lede">' + E(dates) + '</p></div>'
     if r.get('subtitle'):
         body += '<p class="paper-subtitle">' + E(rfield(r, 'subtitle')) + '</p>'
     intro_label = rfield(r, 'introLabel') if r.get('introLabel') else (('本期判断' if LANG == 'zh' else 'Our view') if r.get('articleBody') else L('intro_heading'))
@@ -1414,8 +1452,8 @@ def snapshot_page(s, previous, following, research=()):
 
 
 def current_market_page(s):
-    body = action_link('overview.html', L('back_overview'), 'back') + head('LATEST MARKET READING', L('current_title'), L('current_lede'))
-    body += overview_reading(s) + metrics(s) + pillars(s) + render_modules(s['market'], LANG)
+    body = action_link('overview.html', '← ' + L('nav_overview'), 'back') + head('', L('current_title'), L('current_lede'))
+    body += overview_reading(s, on_detail=True) + model_note(s['market'], LANG) + metrics(s) + pillars(s) + render_modules(s['market'], LANG)
     body += '<p class="caption">' + L('summary_caption') + '</p>'
     body += action_link('overview.html#daily-snapshots', L('ov_archive_title'))
     return body
@@ -1432,23 +1470,67 @@ def global_pulse():
 
 
 
+def factor_lens():
+    """Build the public search and coverage layout. Values come from the live service."""
+    tr = lambda cn, en: en if LANG == 'en' else cn
+    factors = {
+        'value': ('价值', 'Value'), 'growth': ('成长', 'Growth'),
+        'quality': ('质量', 'Quality'), 'momentum': ('动量', 'Momentum'),
+        'lowvol': ('低波动', 'Low volatility'), 'size': ('规模', 'Size'),
+        'investment': ('投资', 'Investment'), 'bab': ('低贝塔', 'Betting against beta'),
+    }
+    pools = [('all', tr('全市场', 'All companies')), ('ex_microcap10', tr('剔除微盘', 'Excluding microcaps'))]
+    controls = ''.join(f'<button type="button" data-pool="{pool}" aria-controls="pool-{i}" aria-pressed="{str(i == 0).lower()}">{label}</button>'
+                       for i, (pool, label) in enumerate(pools))
+    rows = ''.join(f'<div><span data-factor-name="{key}">{tr(*name)}</span><strong></strong>'
+                   '<span class="pool-bar"><i></i></span><span></span></div>'
+                   for key, name in factors.items())
+    heading = tr('各因子历史覆盖公司数', 'Companies by factor')
+    loading = tr('正在读取股票池…', 'Loading universe…')
+    panels = ''.join(f'<section id="pool-{i}"'+ (' hidden' if i else '') +
+                     f' class="pool-panel"><p role="status">{loading}</p>'
+                     f'<div hidden><h2>{heading}</h2><div class="coverage-list">{rows}</div></div></section>'
+                     for i in range(len(pools)))
+    hint = tr('输入股票代码或公司名', 'Ticker or company name')
+    return f'''<div class="section-head"><h1>{tr('因子查询', 'Factor Lens')}</h1>
+      <a class="ink-link" target="_blank" rel="noopener" href="{url('factors/workspace/index.html')}">{tr('打开完整版', 'Open full workspace')}</a></div>
+    <div class="lens-toolbar">
+      <form role="search" class="lens-form">
+        <input type="search" maxlength="64" required aria-label="{hint}" placeholder="{hint}" autocomplete="off">
+        <button type="submit">{tr('搜索', 'Search')}</button>
+      </form>
+      <div class="coverage-controls" aria-label="{tr('股票池','Universe')}" role="group">{controls}</div>
+    </div>
+    <div class="lens-response"><p role="status" hidden></p><div class="lens-suggestions" hidden></div></div>
+    <section class="lens-result" hidden>
+      <div class="company-bar"><div><h2 tabindex="-1"></h2><p></p></div>
+        <button type="button" class="lens-back">{tr('查看股票池', 'View universe')}</button>
+      </div>
+      <div class="lens-grid"></div>
+      <div class="lens-period"><time></time><input type="range" min="0" step="1" aria-label="{tr('历史截面日期','Historical date')}"><time></time></div>
+    </section>
+    <div class="coverage-all">{panels}</div>
+    <script src="{url('assets/factor-lens.js')}?v={LENS_VERSION}" defer></script>'''
+
+
 def build_language(snapshots, research, latest):
     """Build all pages for the current LANG."""
     PATHS.clear()
 
     def overview():
-        intro = f'<section class="overview-hero"><p class="eyebrow">{L("ov_eyebrow")}</p><h1>{L("ov_hero")}</h1><p class="lede">{L("ov_lede")}</p></section>'
+        jump = (('risk-history', '风险走势', 'Risk history'), ('market-indicators', '市场指标', 'Indicators'), ('daily-snapshots', '每日快照', 'Daily snapshots'))
+        shortcuts = ''.join(f'<a href="#{key}">{zh if LANG == "zh" else en}</a>' for key,zh,en in jump if key != 'market-indicators' or latest['market'].get('modules'))
+        intro = f'<div class="section-head overview-head"><h1>{L("overview_title")}</h1><nav class="jump" aria-label="{L("overview_title")}">{shortcuts}</nav></div>'
         intro += '<div class="overview-current">' + overview_reading(latest)
-        intro += f'<section class="overview-pillars"><p class="eyebrow">{L("ov_pillars_eyebrow")}</p><h2>{L("pillars_title")}</h2>{overview_pillars(latest)}<p class="caption">{L("pillars_caption")}</p></section></div>'
-        intro += score_legend()
-        intro += render_modules(latest['market'], LANG, compact=True)
-        intro += action_link('market/latest.html', '查看全部模块' if LANG == 'zh' else 'View all modules')
-        intro += '<div class="action-group">' + action_link('about.html#research-process', L('research_process')) + action_link('global/index.html', L('nav_global')) + '</div>'
-        intro += f'<section class="overview-trend"><div class="editorial-heading"><div><p class="eyebrow">{L("ov_trend_eyebrow")}</p><h2>{L("ov_trend_title")}</h2></div><span class="mono">{L("chart_rolling")}</span></div>{history_chart(snapshots, embedded=True)}</section>'
-        intro += f'<section class="overview-archive" id="daily-snapshots"><p class="eyebrow">{L("ov_archive_eyebrow")}</p><h2>{L("ov_archive_title")}</h2><p class="section-intro">{L("ov_archive_intro").format(len(snapshots))}</p>{overview_snapshot_list(snapshots)}</section>'
+        intro += f'<section class="overview-pillars"><h2>{L("pillars_title")}</h2>{overview_pillars(latest)}<p class="caption">{L("pillars_caption")}</p></section></div>'
+        intro += score_legend() + model_note(latest['market'], LANG)
+        intro += f'<section class="overview-trend" id="risk-history"><div class="editorial-heading"><h2>{L("ov_trend_title")}</h2><span class="mono">{L("chart_rolling")}</span></div>{history_chart(snapshots, embedded=True)}</section>'
+        more = action_link(reading_route(latest), '全部指标' if LANG == 'zh' else 'All indicators')
+        intro += render_modules(latest['market'], LANG, compact=True, more=more)
+        intro += f'<section class="overview-archive" id="daily-snapshots"><div class="editorial-heading"><h2>{L("ov_archive_title")}</h2><p class="section-intro">{L("ov_archive_intro").format(len(snapshots))}</p></div>{overview_snapshot_list(snapshots)}</section>'
         market_reports = [r for r in research if collection(r) == 'market'][:2]
         if market_reports:
-            intro += f'<section class="overview-research"><p class="eyebrow">{L("ov_research_eyebrow")}</p><h2>{L("ov_research_title")}</h2>{research_cards(market_reports)}</section>'
+            intro += f'<section class="overview-research"><div class="editorial-heading"><h2>{L("ov_research_title")}</h2>{action_link("research/market/index.html", L("col_market"))}</div>{research_cards(market_reports)}</section>'
         return intro
 
     write('index.html', L('home_title'), lambda: homepage(latest, research), 'home', L('home_desc'))
@@ -1464,9 +1546,11 @@ def build_language(snapshots, research, latest):
         text=lambda cn,en:cn if LANG=='zh' else en
         workspace=account_url('/account?view=factors&embed=1')
         full=account_url('/account?view=factors')
-        return f'''<div class="sr-only"><h1>{text('因子查询','Factor Research')}</h1><p>{text('完整公司画像、八因子历史曲线、全市场排名、公司对比与方法数据。无需登录。','Full company profiles, eight-factor history, market rankings, comparisons and methodology. No sign-in required.')}</p></div><iframe class="factor-frame" src="{workspace}" title="{text('完整公司因子研究台','Full company factor research dashboard')}" width="1280" height="800" style="display:block;flex:1;min-height:0;width:100%;height:0;border:0" allowfullscreen referrerpolicy="same-origin"></iframe><p class="factor-fallback"><span>{text('只读研究台 · 数据与方法由作者维护','Read-only workspace · Data and methods maintained by the author')}</span><a href="{full}">{text('独立窗口打开完整研究台 ↗','Open the full workspace in a separate page ↗')}</a></p>'''
-    write('factors/index.html','因子查询' if LANG=='zh' else 'Factor Research',factor_access_page,'factors',indexable=False)
-    redirect('factor-query/index.html',url('factors/index.html'),'因子查询' if LANG=='zh' else 'Factor Research')
+        return f'''<div class="sr-only"><h1>{text('因子查询','Factor Lens')}</h1><p>{text('完整公司画像、八因子历史曲线、全市场排名、公司对比与方法数据。无需登录。','Full company profiles, eight-factor history, market rankings, comparisons and methodology. No sign-in required.')}</p></div><iframe class="factor-frame" src="{workspace}" title="{text('完整公司因子研究台','Full company factor research dashboard')}" width="1280" height="800" style="display:block;flex:1;min-height:0;width:100%;height:0;border:0" allowfullscreen referrerpolicy="same-origin"></iframe><p class="factor-fallback"><span>{text('只读研究台 · 数据与方法由作者维护','Read-only workspace · Data and methods maintained by the author')}</span><a href="{full}">{text('独立窗口打开完整研究台 ↗','Open the full workspace in a separate page ↗')}</a></p>'''
+    write('factors/index.html', '因子查询' if LANG == 'zh' else 'Factor Lens', factor_lens, 'factors', indexable=False)
+    write('factors/workspace/index.html', '完整因子研究台' if LANG == 'zh' else 'Factor Lens Workspace',
+          factor_access_page, 'factors', indexable=False)
+    redirect('factor-query/index.html',url('factors/index.html'),'因子查询' if LANG=='zh' else 'Factor Lens')
     redirect('snapshots/index.html', url('overview.html#daily-snapshots'), L('snapshots_redirect'))
     for i, s in enumerate(snapshots):
         # Archive commentary has no English translation yet; do not claim a translated pair.
@@ -1477,8 +1561,9 @@ def build_language(snapshots, research, latest):
         def folder(page, key=key, lkey=lkey, dkey=dkey):
             reports = [r for r in research if collection(r) == key]
             empty = '<div class="empty-research"><h2>' + L('empty_title') + '</h2><p>' + (L('formal_reports_pending') if key == 'market' else L('empty_text')) + '</p></div>'
-            scholarly = ('<div id="scholarly-research"><h2>' + L('scholarly_label') + '</h2><p class="caption">' + L('scholarly_desc') + '</p></div>') if key == 'personal' else ''
-            return action_link('research/index.html', L('back_research'), 'back') + head(L(lkey), L(tkey), L(dkey)) + research_navigation(research, key) + (f'<p class="library-actions"><a class="report-import" data-import-report href="{account_url("/auth/login?next=/research/manage")}" hidden>{L("import_report")}</a></p>' if key == 'market' else '') + scholarly + research_library(reports, page, f'research/{key}', empty)
+            papers = [r for r in reports if external_publications(r)]
+            scholarly = ('<section id="scholarly-research"><h2>' + L('scholarly_label') + '</h2><ul class="action-list">' + ''.join('<li>' + action_link('research/'+r['slug']+'.html', rfield(r, 'title')) + '</li>' for r in papers) + '</ul></section>') if key == 'personal' and papers and page == 1 else ''
+            return insight_header(research, key) + (f'<p class="library-actions"><a class="report-import" data-import-report href="{account_url("/auth/login?next=/research/manage")}" hidden>{L("import_report")}</a></p>' if key == 'market' else '') + research_library(reports, page, f'research/{key}', empty) + scholarly
         reports = [r for r in research if collection(r) == key]
         for page in range(1, research_page_count(reports) + 1):
             write(research_page_route(f'research/{key}', page), L(tkey), lambda page=page: folder(page), 'research', L(dkey), archive_research=reports[(page-1)*RESEARCH_PAGE_SIZE:page*RESEARCH_PAGE_SIZE])
@@ -1486,7 +1571,7 @@ def build_language(snapshots, research, latest):
         def period_folder(page, kind=kind, label=label):
             reports = [r for r in research if report_variant(r) == kind]
             empty = '<div class="empty-research"><h2>' + L('empty_title') + '</h2><p>' + L('empty_text') + '</p></div>'
-            return action_link('research/index.html', L('back_research'), 'back') + head(label, L('col_'+kind), L('col_'+kind+'_desc')) + research_navigation(research, kind) + '<p class="library-actions"><a class="report-import" data-import-report href="' + account_url("/auth/login?next=/research/manage") + '" hidden>' + L('import_report') + '</a></p>' + research_library(reports, page, f'research/{kind}', empty)
+            return insight_header(research, kind) + '<p class="library-actions"><a class="report-import" data-import-report href="' + account_url("/auth/login?next=/research/manage") + '" hidden>' + L('import_report') + '</a></p>' + research_library(reports, page, f'research/{kind}', empty)
         reports = [r for r in research if report_variant(r) == kind]
         for page in range(1, research_page_count(reports) + 1):
             write(research_page_route(f'research/{kind}', page), L('col_'+kind), lambda page=page: period_folder(page), 'research', L('col_'+kind+'_desc'), indexable=kind != 'monthly' or bool(reports), archive_research=reports[(page-1)*RESEARCH_PAGE_SIZE:page*RESEARCH_PAGE_SIZE])
@@ -1531,10 +1616,15 @@ def write_site_search_indexes(snapshots, research, latest):
     try:
         for lang in ('zh', 'en'):
             LANG = lang
+            text = lambda cn, en: cn if lang == 'zh' else en
             core = {'index.html': ('Residual Inertia | 余势', L('home_desc')),
                     'research/index.html': (L('research_title'), L('research_desc')),
                     'overview/index.html': (L('overview_title'), L('ov_lede')),
                     'global/index.html': (L('global_title'), L('global_intro')),
+                    'market-watch/index.html': (text('市场追踪', 'Market Watch'),
+                        text('查看 SEC 内部人申报和未交割数据（FTD）。', 'Browse SEC insider filings and fails to deliver (FTD).')),
+                    'factors/index.html': (text('因子查询', 'Factor Lens'),
+                        text('按公司查询历史因子评分与排名。', 'Look up historical factor scores and rankings by company.')),
                     'about/index.html': (L('about_title'), L('home_desc'))}
             if latest.get('kind') == 'current':
                 core['market/latest/index.html'] = (L('current_title'), L('current_lede'))
@@ -1542,7 +1632,8 @@ def write_site_search_indexes(snapshots, research, latest):
                 core['research/' + kind + '/index.html'] = (L('col_' + kind), L('col_' + kind + '_desc'))
             entries = []
             # Archives remain searchable for readers even when excluded from Google indexing.
-            routes = [r for r in core if PAGE_SEO.get((lang, r), {}).get('indexable')]
+            routes = [r for r in core if r in ('factors/index.html', 'market-watch/index.html')
+                      or PAGE_SEO.get((lang, r), {}).get('indexable')]
             routes += list(reports) + list(reversed(archives))
             for route in routes:
                 full_text = ' '.join(SearchableMain((out_dir() / route).read_text(encoding='utf-8')).parts)
@@ -1566,6 +1657,16 @@ def write_site_search_indexes(snapshots, research, latest):
                 else:
                     title, summary = core[route]
                     kind, category = 'pages', L('search_pages')
+                    if route == 'market-watch/index.html':
+                        fields.append('Market Watch SEC Form 3 Form 4 Form 5 insider trading FTD 市场追踪 内部人交易 交割观察')
+                    elif route == 'factors/index.html':
+                        fields.append('Factor Lens Factor research 因子查询 公司画像 公司对比 因子排名')
+                    elif route == 'research/index.html':
+                        fields.append('Research Insights 研究观点')
+                    elif route == 'global/index.html':
+                        fields.append('Global Pulse 全球态势')
+                    elif route == 'overview/index.html':
+                        fields.append('Market Overview 市场概览')
                 entries.append({'title': title, 'description': summary, 'kind': kind, 'category': category,
                                 'date': stamp, 'url': url(route),
                                 'text': re.sub(r'\s+', ' ', ' '.join([title, summary, full_text] + [str(field) for field in fields]))})
@@ -1589,6 +1690,8 @@ def main():
     snapshots = [json.loads(p.read_text(encoding='utf-8')) for p in sorted((ROOT/'content/snapshots').glob('*.json'))]
     research = [json.loads(p.read_text(encoding='utf-8')) for p in sorted((ROOT/'content/research').glob('*.json'), reverse=True)]
     research.sort(key=lambda r: r['published'], reverse=True)
+    ACTIVE_COLUMNS.clear()
+    ACTIVE_COLUMNS.update(report_variant(report) for report in research)
     assert snapshots, 'Import snapshots before building.'
     # Delete only generated output in this checkout; never touch source archives.
     assert OUT.resolve().parent == ROOT.resolve() and OUT.name == 'dist' and not OUT.is_symlink()

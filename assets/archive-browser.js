@@ -93,6 +93,10 @@
     return {open, close};
   }
 
+  function resultCount(status, count) {
+    if (count === 1 && document.documentElement.lang === 'en') return '1 result';
+    return label(status.dataset.countLabel, {count});
+  }
   const dialog = document.querySelector('[data-site-search]');
   const trigger = document.querySelector('[data-site-search-open]');
   if (dialog && trigger) {
@@ -141,7 +145,7 @@
         const arrow = document.createElement('span'); arrow.className = 'site-search-result-arrow'; arrow.textContent = '›'; arrow.setAttribute('aria-hidden', 'true');
         link.append(meta, title, summary, arrow); row.append(link); results.append(row);
       });
-      status.textContent = query ? label(status.dataset.countLabel, {count: filtered.length}) : status.dataset.explore;
+      status.textContent = query ? resultCount(status, filtered.length) : '';
       empty.hidden = filtered.length !== 0;
       retry.hidden = true;
       pager.hidden = slice.pages <= 1;
@@ -177,6 +181,23 @@
     input.addEventListener('compositionstart', () => {composing = true;});
     input.addEventListener('compositionend', () => {composing = false; search();});
     input.addEventListener('input', () => {if (!composing) search();});
+    dialog.addEventListener('keydown', event => {
+      if (composing || event.isComposing || event.ctrlKey || event.metaKey ||
+          event.altKey || event.shiftKey || event.defaultPrevented) return;
+      const options = Array.from(results.querySelectorAll('a[href]'));
+      if (!options.length) return;
+      const index = options.indexOf(event.target);
+      if (event.target === input && event.key === 'Enter' && input.value.trim()) {
+        event.preventDefault();
+        options[0].click();
+      } else if (event.key === 'ArrowDown' && (event.target === input || index >= 0)) {
+        event.preventDefault();
+        options[Math.min(index + 1, options.length - 1)].focus();
+      } else if (event.key === 'ArrowUp' && index >= 0) {
+        event.preventDefault();
+        (options[index - 1] || input).focus();
+      }
+    });
     clear.addEventListener('click', () => {input.value = ''; search(); input.focus();});
     retry.addEventListener('click', load);
     tabs.forEach(tab => tab.addEventListener('click', () => {scope = tab.dataset.siteSearchKind; page = 1; render();}));
@@ -210,7 +231,7 @@
       rows.forEach(row => {row.element.hidden = !matches.has(row);});
       clear.hidden = !input.value;
       empty.hidden = matches.size !== 0;
-      status.textContent = label(status.dataset.countLabel, {count: matches.size});
+      status.textContent = resultCount(status, matches.size);
       scroll.scrollTop = 0;
     }
     bindDialog(dialog, trigger, () => {input.value = ''; filter();});

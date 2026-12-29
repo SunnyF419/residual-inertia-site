@@ -40,12 +40,18 @@ function boot(options = {}) {
     frame(now) {const [id, cb] = frames.entries().next().value; frames.delete(id); cb(now);},
     timer(delay) {const [id, timer] = [...timers].find(([, value]) => value.delay === delay); timers.delete(id); timer.cb();}};
 }
+function replay(options) {
+  const page = boot(options);
+  assert.equal(page.opened,0);
+  page.replay.events.click();
+  return page;
+}
 (async () => {
-  for (const options of [{reduced:true}, {seen:true}, {blockedStorage:true}, {hash:'#founder'}, {navigation:'back_forward'}, {navigation:'reload'}, {scrollY:400}, {hidden:true}, {unsupported:true}, {nonHome:true}]) {
+  for (const options of [{}, {reduced:true}, {seen:true}, {blockedStorage:true}, {hash:'#founder'}, {navigation:'back_forward'}, {navigation:'reload'}, {scrollY:400}, {hidden:true}, {unsupported:true}, {nonHome:true}]) {
     const s = boot(options); assert.equal(s.opened, 0); assert.equal(s.document.body.style.overflow, 'auto'); assert.equal(s.frames.size, 0);
   }
-  let s = boot({showError:true}); assert.equal(s.dialog.open, false); assert.equal(s.document.body.style.overflow, 'auto'); assert.equal(s.document.body.style.paddingRight, '2px');
-  s = boot(); assert.equal(s.opened, 1); assert.equal(s.storage.get('ri-home-intro-seen'), '1'); assert.equal(s.document.activeElement, s.skip);
+  let s = replay({showError:true}); assert.equal(s.dialog.open, false); assert.equal(s.document.body.style.overflow, 'auto'); assert.equal(s.document.body.style.paddingRight, '2px');
+  s = replay(); assert.equal(s.opened, 1); assert.equal(s.storage.get('ri-home-intro-seen'), '1'); assert.equal(s.document.activeElement, s.skip);
   s.frame(1400); assert.equal(s.dialog.querySelector('[data-intro-access]').textContent, 'OBSERVE. RESEARCH. DECIDE.');
   s.frame(2100); assert.equal(s.dialog.dataset.phase, 'observe');
   s.frame(4800); assert.equal(s.dialog.dataset.phase, 'research');
@@ -63,17 +69,17 @@ function boot(options = {}) {
   s.skip.events.click(); s.skip.events.click(); s.timer(750); assert.equal(s.closed, 2); assert.equal(s.document.activeElement, s.replay);
   assert.equal(s.scroll.top, 0); assert.equal(s.document.body.style.overflow, 'auto');
   // Motion preference and tab suspension release immediately, including during exit.
-  s = boot(); s.reduced.matches = true; s.mediaEvents.change(); assert(!s.dialog.open); assert(s.replay.hidden); assert.equal(s.frames.size, 0);
-  s = boot(); s.skip.events.click(); s.document.hidden = true; s.documentEvents.visibilitychange(); assert(!s.dialog.open); assert.equal(s.document.body.style.overflow, 'auto');
-  s = boot(); s.timer(10600); assert(!s.dialog.open); assert.equal(s.frames.size, 0);
-  s = boot(); s.events.pagehide(); assert(!s.dialog.open); assert.equal(s.document.body.style.paddingRight, '2px');
+  s = replay(); s.reduced.matches = true; s.mediaEvents.change(); assert(!s.dialog.open); assert(s.replay.hidden); assert.equal(s.frames.size, 0);
+  s = replay(); s.skip.events.click(); s.document.hidden = true; s.documentEvents.visibilitychange(); assert(!s.dialog.open); assert.equal(s.document.body.style.overflow, 'auto');
+  s = replay(); s.timer(10600); assert(!s.dialog.open); assert.equal(s.frames.size, 0);
+  s = replay(); s.events.pagehide(); assert(!s.dialog.open); assert.equal(s.document.body.style.paddingRight, '2px');
   // Native close events arrive later; old exit callbacks cannot close a new replay.
-  s = boot({asyncClose:true}); s.skip.events.click(); const previousExit = s.animation;
+  s = replay({asyncClose:true}); s.skip.events.click(); const previousExit = s.animation;
   s.document.hidden = true; s.documentEvents.visibilitychange(); assert.equal(s.document.body.style.overflow, 'auto');
   s.document.hidden = false; s.document.activeElement = s.replay; s.replay.events.click();
   s.pendingCloses.shift()(); previousExit.complete(); await Promise.resolve();
   assert(s.dialog.open); assert.equal(s.document.body.style.overflow, 'hidden'); assert.equal(s.frames.size, 1);
   // Native unexpected closure also releases all scheduled work.
-  s = boot(); s.dialog.close(); assert.equal(s.frames.size, 0); assert.equal(s.timers.size, 0);
-  console.log('PASS: intro session policy, replay, focus/scroll restoration, safe failure, reduced motion, suspension and watchdog.');
+  s = replay(); s.dialog.close(); assert.equal(s.frames.size, 0); assert.equal(s.timers.size, 0);
+  console.log('PASS: opt-in intro, replay, focus/scroll restoration, safe failure, reduced motion, suspension and watchdog.');
 })().catch(error => {console.error(error); process.exitCode = 1;});

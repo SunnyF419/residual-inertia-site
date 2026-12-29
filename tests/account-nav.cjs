@@ -5,9 +5,13 @@ const account={dataset:{account:'账户',login:'登录 / 注册'},textContent:''
 const upload={hidden:true,href:''};const events={};let session={authenticated:true,canPublish:true,username:'Sunny'};
 const queue=[];let deferred=false;
 const root={lang:'zh-CN',dataset:{accountOrigin:'https://global.residualinertia.com'}};
-const context={AbortController,setTimeout,clearTimeout,document:{documentElement:root,hidden:false,querySelectorAll(selector){return selector==='[data-account-link]'?[account]:[upload]},addEventListener(name,callback){events[name]=callback}},window:{addEventListener(name,callback){events[name]=callback}},fetch(){if(deferred)return new Promise(resolve=>queue.push(resolve));return Promise.resolve({ok:true,json:async()=>session})}};
+const context={location:{hostname:"residualinertia.com"},AbortController,setTimeout,clearTimeout,document:{documentElement:root,hidden:false,querySelectorAll(selector){return selector==='[data-account-link]'?[account]:[upload]},addEventListener(name,callback){events[name]=callback}},window:{addEventListener(name,callback){events[name]=callback}},fetch(){if(deferred)return new Promise(resolve=>queue.push(resolve));return Promise.resolve({ok:true,json:async()=>session})}};
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 (async()=>{
+ let localCalls=0;
+ vm.runInNewContext(code,{...context,location:{hostname:'127.0.0.1'},fetch(){localCalls++;}});
+ await flush();
+ assert.equal(localCalls,0);
  vm.runInNewContext(code,context);await flush();
  assert.equal(account.href,'https://global.residualinertia.com/account?lang=zh');assert.equal(account.textContent,'账户');assert.equal(upload.hidden,false);
  session={authenticated:true,canPublish:false,username:'Reader'};events.focus();await flush();assert.equal(account.href,'https://global.residualinertia.com/account?lang=zh');assert.equal(upload.hidden,true);

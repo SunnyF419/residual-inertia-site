@@ -133,5 +133,5 @@
   document.addEventListener('visibilitychange', () => {if (document.hidden) finish(true);});
   window.addEventListener('pagehide', () => finish(true));
   if (replay) {replay.hidden = reduced.matches; replay.addEventListener('click', () => play(true));}
-  play();
+  // The opening is opt-in so that the homepage is usable at first paint.
 })();

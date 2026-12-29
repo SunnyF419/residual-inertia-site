@@ -7,15 +7,15 @@ def model_note(m, lang):
     if not m.get('estimateInput'):
         return ''
     zh = lang == 'zh'
-    title = '估算输入版 · 部分数据待更新' if zh else 'Estimate-input model · source update pending'
+    title = '含估算数据 · 部分来源待更新' if zh else 'Includes estimates · source update pending'
     if m.get('publicationStatus') != 'PENDING_SOURCE':
-        title = '估算输入版' if zh else 'Estimate-input model'
-    body = ('综合状态与历史曲线采用同一新版模型，不与旧版分数直接作环比。各模块独立标注日期；估算输入不是官方 French 序列。' if zh else
-            'The latest reading and history use the same revised model. Scores are not directly comparable with older model versions. Each module has its own cutoff; estimated inputs are not official French series.')
-    return f'<aside class="market-method"><strong>{title}</strong><p>{body}</p></aside>'
+        title = '含估算数据' if zh else 'Includes estimates'
+    body = ('最新评分与历史曲线均按新版模型计算，无法与旧版分数直接比较。各指标的截止日期不同。估算值不属于 French 官方序列。' if zh else
+            'Current and historical scores use the revised model. They cannot be compared directly with earlier versions. Each indicator has its own cutoff. Estimates are separate from the official French series.')
+    return f'<details class="market-method"><summary>{title}</summary><p>{body}</p></details>'
 
 
-def render_modules(m, lang, compact=False):
+def render_modules(m, lang, compact=False, more=''):
     data = m.get('modules')
     if not data:
         return ''
@@ -75,5 +75,6 @@ def render_modules(m, lang, compact=False):
                 metric={'options':'atm_iv_30d','otc':'total_notional','defi':'tvl_usd'}[key]
                 rows.append([key.upper()+' '+str(r.get('asset_class','')),day(r['week_end']),r.get('quality_flag','—'),fmt(r.get(metric),3) if valid else '—'])
         card('liquidity',tr('新时代流动性','New liquidity monitor'),str(fresh) if fresh else '—',tr('有效分项','Validated series') if fresh else tr('历史数据 · 未达到当前发布要求','Historical data · not current'),max(dates) if dates else None,tr('仅展示来源质量为 OK 且距市场数据日不超过 14 天的数值；缺失及质量异常不解释为市场信号。期权数值为 30 日 IV，OTC 为名义金额，DeFi 为 TVL（美元）。独立模块，不纳入周频风险分数。','Values require OK source quality and a cutoff within 14 days of the market data date. Missing or low-quality readings are not market signals. Options: 30D IV; OTC: notional; DeFi: TVL in USD. Excluded from weekly risk.'),table([tr('模块','Module'),tr('日期','Date'),tr('来源质量','Source quality'),tr('数值','Value')],rows))
-    intro = tr('各模块按自己的更新频率和数据日期展示。综合分数更新不代表所有来源同时更新。','Each module retains its own frequency and cutoff. A composite update does not imply that every source updated together.')
-    return '<section class="market-modules"><p class="eyebrow">RESEARCH MONITOR</p><h2>'+tr('市场研究模块','Market research modules')+'</h2><p class="section-intro">'+intro+'</p><div class="market-module-grid">'+''.join(cards)+'</div></section>'
+    intro = tr('各项指标按自己的更新频率和截止日期展示。', 'Each indicator shows its own reporting date.')
+    heading = '<div class="editorial-heading"><h2>' + tr('市场指标', 'Market indicators') + '</h2>' + more + '</div>'
+    return '<section class="market-modules" id="market-indicators">'+heading+'<p class="section-intro">'+intro+'</p><div class="market-module-grid">'+''.join(cards)+'</div></section>'

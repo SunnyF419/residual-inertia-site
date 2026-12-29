@@ -9,7 +9,9 @@ import time
 HOST = 'residualinertia.com'
 ASSETS = Path(__file__).resolve().parents[1] / '.runtime' / 'worker-assets'
 PAGES = ('/', '/en/', '/overview/', '/en/overview/', '/research/', '/en/research/',
-         '/factors/', '/market-watch/', '/global/', '/assets/site.css', '/sitemap.xml')
+         '/factors/', '/en/factors/', '/factors/workspace/', '/en/factors/workspace/',
+         '/market-watch/', '/global/', '/assets/site.css', '/assets/edition.css',
+         '/assets/edition.js', '/assets/factor-lens.js', '/sitemap.xml')
 REDIRECTS = {'/factor-query/': '/factors/', '/snapshots/': '/overview/#daily-snapshots'}
 ALIAS_PATH = '/en/overview/?lang=en&source=publication'
 

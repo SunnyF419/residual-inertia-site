@@ -1,5 +1,7 @@
 'use strict';
 (() => {
+ // Local design previews render the signed-out navigation without a production session.
+ if(!['residualinertia.com','www.residualinertia.com','global.residualinertia.com'].includes(location.hostname))return;
  const root=document.documentElement;
  const configured=root?.dataset.accountOrigin;
  const origin=['https://residualinertia.com','https://global.residualinertia.com'].includes(configured)?configured:'https://global.residualinertia.com';

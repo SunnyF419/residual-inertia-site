@@ -27,7 +27,7 @@ function ownerLine(owner) {
   return [owner.name, ownerRole(owner)].filter(Boolean).map(esc).join(' · ');
 }
 let mode='insider',page=1,query='',form='all',version=0,lastStatus=null;
-root.innerHTML=`<h1>${T('市场追踪','Market Watch')}</h1><p class="mw-intro">${T('近期内部人披露与交割观察。数据直接来自 SEC。','Recent insider filings and settlement observations, sourced directly from the SEC.')}</p><div class="mw-tabs" role="tablist" aria-label="${T('市场追踪栏目','Market Watch sections')}"><button role="tab" aria-selected="true" data-tab="insider">${T('内部人交易','Insider filings')}</button><button role="tab" aria-selected="false" data-tab="ftd">${T('FTD 交割观察','Fails to deliver')}</button></div><div class="mw-status" aria-live="polite"></div><div class="mw-stats"></div><form class="mw-toolbar"><div class="mw-search"><input aria-label="${T('查询公司','Search companies')}" placeholder="${T('股票代码、公司或内部人姓名','Ticker, company or insider name')}"><button type="submit">${T('搜索','Search')}</button></div><select aria-label="${T('申报类型','Filing type')}"><option value="all">${T('全部申报','All filings')}</option>${['3','4','5','3/A','4/A','5/A'].map(f=>`<option value="${f}">Form ${f}</option>`).join('')}</select><button type="button" class="mw-refresh">${T('刷新','Refresh')}</button></form><div class="mw-list" aria-live="polite"></div><div class="mw-pager"></div><p class="mw-footnote"></p>`;
+root.innerHTML=`<h1>${T('市场追踪','Market Watch')}</h1><div class="mw-tabs" role="tablist" aria-label="${T('市场追踪栏目','Market Watch sections')}"><button role="tab" aria-selected="true" data-tab="insider">${T('内部人交易','Insider Filings')}</button><button role="tab" aria-selected="false" data-tab="ftd">${T('FTD 交割观察','Fails to Deliver (FTD)')}</button></div><div class="mw-status" aria-live="polite"></div><form class="mw-toolbar"><div class="mw-search"><input aria-label="${T('查询公司','Search companies')}" placeholder="${T('股票代码、公司或内部人姓名','Ticker, company or insider name')}"><button type="submit">${T('搜索','Search')}</button></div><select aria-label="${T('申报类型','Filing type')}"><option value="all">${T('全部申报','All filings')}</option>${['3','4','5','3/A','4/A','5/A'].map(f=>`<option value="${f}">Form ${f}</option>`).join('')}</select><button type="button" class="mw-refresh">${T('刷新','Refresh')}</button></form><div class="mw-list" id="mw-results" role="tabpanel" aria-live="polite"></div><div class="mw-pager"></div><details class="mw-guide"><summary>${T('如何读这张表','How to read this table')}</summary><p class="mw-footnote"></p></details>`;
 const dateFilter = document.createElement('details');
 dateFilter.className = 'mw-calendar';
 dateFilter.innerHTML = '<summary></summary><div class="mw-calendar-panel"></div>';
@@ -98,20 +98,34 @@ const firstDate = new Date(Date.UTC(+todayET.year,+todayET.month-1,+todayET.day)
 firstDate.setUTCDate(firstDate.getUTCDate()-29);
 updateDates(isoDay(firstDate));
 async function get(path){const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),20000);try{let r=await fetch(api+path,{signal:ctrl.signal,credentials:'omit'});if(!r.ok)throw Error(String(r.status));return await r.json()}finally{clearTimeout(timer)}}
-function showStatus(s){lastStatus=s;updateDates(s.window_start);const error=mode==='insider'?(s.feed_error||s.index_error):s.ftd_error;
-root.querySelector('.mw-status').innerHTML=`${mode==='insider'?T('披露窗口：','Filing window: ')+esc(s.window_start)+T(' 至今 · 每分钟检查 SEC',' to present · SEC checked every minute'):T('最新可得窗口：','Latest available window: ')+esc(s.ftd_start)+' — '+esc(s.ftd_end)+T(' · 每 6 小时检查新批次',' · New batches checked every 6 hours')}<br>${T('最近成功检查：','Last successful check: ')}${esc(time(mode==='insider'?s.checked:s.ftd_checked))}${mode==='insider'&&s.pending?`<br>${T('近期索引已收录','Recent index contains')} ${num(s.filings)} ${T('份披露；详情已解析','filings; details parsed for')} ${num(s.parsed)}${T('份，其余待补录。搜索覆盖会随解析进度完善。','; the remainder are pending. Search coverage expands as parsing completes.')}`:''}`;
-root.querySelector('.mw-stats').innerHTML=mode==='insider'?`<div><span>${T('近期申报','Recent filings')}</span><strong>${num(s.filings)}</strong></div><div><span>${T('已解析详情','Parsed filings')}</span><strong>${num(s.parsed)}</strong></div><div><span>${T('展示窗口','Display window')}</span><strong>${T('最近 30 天','Last 30 days')}</strong></div>`:`<div><span>${T('数据截至','Data through')}</span><strong>${esc(s.ftd_end)}</strong></div><div><span>${T('官方批次','Official batches')}</span><strong>${s.batches.length}</strong></div><div><span>${T('更新方式','Publication cadence')}</span><strong>${T('半月批次','Half-month batches')}</strong></div>`;
+function showStatus(s) {
+  lastStatus=s;
+  updateDates(s.window_start);
+  const insider = mode === 'insider';
+  const dates = insider ? [s.window_start,lastDay] : [s.ftd_start,s.ftd_end];
+  const info = insider
+    ? num(s.filings) + T(' 份申报', ' filings')
+    : num(s.batches.length) + T(' 个半月批次', ' half-month batches');
+  const checked = time(insider ? s.checked : s.ftd_checked);
+  const note = insider && s.pending
+    ? '<span>' + T('已解析 ','Parsed ') + num(s.parsed) + T(' 份，部分记录待补录。',' filings. Some details are pending.') + '</span>' : '';
+  root.querySelector('.mw-status').innerHTML =
+    '<span>SEC · ' + dates.map(esc).join(' — ') + ' · ' + info + '</span>' +
+    '<span>' + T('最近检查 ', 'Last checked ') + esc(checked) + '</span>' + note;
 }
 async function load(quiet=false){const v=++version;
 if(!quiet){const list=root.querySelector('.mw-list');list.style.minHeight=list.getBoundingClientRect().height+'px';}if(!quiet)root.querySelector('.mw-list').innerHTML=`<p>${T('正在读取 SEC 披露…','Loading SEC disclosures…')}</p>`;
-try{const data=await get((mode==='insider'?'/insider/days':'/ftd')+'?'+new URLSearchParams({q:query,form,page,day:selectedDay}));if(v!==version)return;showStatus(data.status);draw(data)}catch(e){if(v!==version)return;if(quiet){root.querySelector('.mw-status').textContent=T('刷新暂未成功，保留当前数据。','Refresh failed; keeping current data.');return}root.querySelector('.mw-list').innerHTML=`<p class="mw-error">${T('暂时无法读取数据，请稍后点击刷新。','Data is temporarily unavailable. Please try Refresh shortly.')}</p>`}}
+try{const data=await get((mode==='insider'?'/insider/days':'/ftd')+'?'+new URLSearchParams({q:query,form,page,day:mode==='insider'?selectedDay:''}));if(v!==version)return;showStatus(data.status);draw(data)}catch(e){if(v!==version)return;if(quiet){root.querySelector('.mw-status').textContent=T('刷新暂未成功，保留当前数据。','Refresh failed; keeping current data.');return}root.querySelector('.mw-list').innerHTML=`<p class="mw-error">${T('暂时无法读取数据，请稍后点击刷新。','Data is temporarily unavailable. Please try Refresh shortly.')}</p>`}}
 function draw(data){const insider=mode==='insider';root.querySelector('.mw-list').style.minHeight='';root.querySelector('.mw-list').classList.toggle('mw-panel',true);
+root.querySelector('.mw-list').dataset.mode = mode;
 const headers=insider?[T('申报日','Filed'),T('公司','Company'),T('申报数','Filings'),T('申报类型','Forms')]:[T('股票／CUSIP','Ticker / CUSIP'),T('结算日','Settlement date'),T('未交割股数','FTD shares'),T('参考价格','Reference price'),T('参考金额','Reference value'),T('来源','Source')];
 root.querySelector('.mw-list').innerHTML=`<table><thead><tr>${headers.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${data.rows.length?data.rows.map((r,i)=>`<tr class="mw-record"><td>${insider?esc(r.filed):`<button class="mw-link" aria-expanded="false" data-detail="${esc(r.cusip)}" data-row="${i}">${esc(r.ticker)}</button><small>${esc(r.cusip)}</small>`}</td>${insider?`<td><button class="mw-link" aria-expanded="false" data-detail="${esc(r.accession)}" data-row="${i}">${esc(r.ticker||r.issuer)}</button>${r.ticker?`<small>${esc(r.issuer)}</small>`:''}${!r.parsed?`<small>${T('公司身份待解析','Issuer pending')}</small>`:''}</td><td>${num(r.filings)}</td><td>${r.forms.split(',').map(f=>'Form '+esc(f)).join(' · ')}</td>`:`<td>${esc(r.day)}<small>${esc(r.name)}</small></td><td class="mw-number">${num(r.quantity)}</td><td class="mw-number">${r.price==null?'—':'$'+num(r.price)}</td><td class="mw-number">${r.price==null?'—':'$'+num(r.price*r.quantity)}</td><td><a href="${safeLink(r.batch)}" target="_blank" rel="noopener">SEC ↗</a></td>`}</tr><tr class="mw-detail-row"><td colspan="${headers.length}"><div class="mw-detail" id="mw-detail-${i}"><div><div class="mw-detail-content"></div></div></div></td></tr>`).join(''):`<tr><td colspan="${headers.length}" class="mw-empty">${T('当前条件下暂无已收录记录。','No collected records match these filters.')}</td></tr>`}</tbody></table>`;
 const pages=Math.max(1,Math.ceil(data.total/data.page_size));root.querySelector('.mw-pager').innerHTML=`<span>${num(data.total)} ${T('条','records')} · ${page} / ${pages}</span><button data-page="${page-1}" ${page<=1?'disabled':''}>${T('上一页','Previous')}</button><button data-page="${page+1}" ${page>=pages?'disabled':''}>${T('下一页','Next')}</button>`;
 root.querySelector('.mw-footnote').innerHTML=insider?T('Form 3 是初始持股申报；Form 4 是持股变动；Form 5 是年度补充申报。窗口按申报日期筛选，交易可能发生在更早日期。P / S 可包含公开市场或私人买卖；授予、行权、缴税和赠与单独展示。修订申报保留 /A 标记，不与原申报合并统计交易金额。','Form 3 reports initial ownership; Form 4 reports changes; Form 5 is an annual supplemental filing. The window uses filing dates; transactions may be earlier. P / S can include open-market or private purchases and sales. Grants, exercises, tax payments and gifts remain separate. Amendments retain /A and are not added to original filings as transaction totals.'):T('FTD 是某结算日尚未交割的累计净余额，并非当日新增量，也不等于裸卖空。不同日期的余额不可相加。列表展示最新可得结算日，展开查看最近两个官方半月批次；参考金额为股数 × SEC 文件参考价，并非成交额或空头仓位。缺失日期不自动补零。','FTD is the aggregate net outstanding balance on a settlement date, not new daily failures or evidence of naked short selling. Do not sum balances across dates. The list shows the latest available settlement date; expand for the latest two official half-month batches. Reference value is shares × the SEC reference price, not turnover or a short position. Missing dates are not filled with zeros.');
-root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=Number(b.dataset.page);load()});
-root.querySelectorAll('.mw-record').forEach(row=>{const button=row.querySelector('[data-detail]');button.setAttribute('aria-controls','mw-detail-'+button.dataset.row);row.onclick=e=>{if(e.target.closest('a'))return;if(window.getSelection()?.toString())return;detail(button)};});}
+root.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{page=Number(b.dataset.page);load();root.querySelector('.mw-toolbar').scrollIntoView({block:'start'})});
+root.querySelectorAll('.mw-record').forEach(row=>{
+  Array.from(row.cells).forEach((cell,i)=>cell.dataset.label = headers[i]);
+  const button=row.querySelector('[data-detail]');button.setAttribute('aria-controls','mw-detail-'+button.dataset.row);row.onclick=e=>{if(e.target.closest('a'))return;if(window.getSelection()?.toString())return;detail(button)};});}
 const buyerHint = () => T('点击色块或买家姓名，查看金额与占比。','Select a slice or buyer to see the amount and share.');
 document.addEventListener('click', event => {
   const hit = event.target.closest?.('[data-slice],[data-buyer],.mw-mix-info.open');
@@ -218,7 +232,51 @@ body.innerHTML=`<h3>${esc(p.issuer)} · Form ${esc(p.form)}</h3><p>${p.owners.ma
 }
 
 root.querySelector('form').onsubmit=e=>{e.preventDefault();query=root.querySelector('input').value;page=1;load()};root.querySelector('select').onchange=e=>{form=e.target.value;page=1;load()};root.querySelector('.mw-refresh').onclick=()=>load();
-root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{if(mode===b.dataset.tab)return;mode=b.dataset.tab;dateFilter.hidden=mode==='ftd';if(lastStatus)showStatus(lastStatus);page=1;query='';form='all';root.querySelector('input').value='';root.querySelector('select').value='all';root.querySelector('select').style.visibility=mode==='ftd'?'hidden':'';root.querySelector('select').disabled=mode==='ftd';root.querySelector('input').placeholder=mode==='ftd'?T('股票代码、公司或 CUSIP','Ticker, company or CUSIP'):T('股票代码、公司或内部人姓名','Ticker, company or insider name');root.querySelectorAll('[data-tab]').forEach(x=>x.setAttribute('aria-selected',String(x===b)));load()});
+// Remember filters separately for each dataset, including the selected filing day.
+const tabs = [...root.querySelectorAll('[data-tab]')];
+const panel = root.querySelector('.mw-list');
+const input = root.querySelector('input');
+const filingType = root.querySelector('select');
+const filters = {};
+function selectTab(next) {
+  panel.setAttribute('aria-labelledby',next.id);
+  tabs.forEach(tab=>{
+    tab.tabIndex = tab === next ? 0 : -1;
+    tab.setAttribute('aria-selected',String(tab===next));
+  });
+  if (mode === next.dataset.tab) return;
+  filters[mode] = {page, query, form, draft: input.value};
+  mode = next.dataset.tab;
+  const previous = filters[mode];
+  page = previous?.page || 1;
+  query = previous?.query || '';
+  form = previous?.form || 'all';
+  input.value = previous?.draft ?? query;
+  const ftd = mode === 'ftd';
+  dateFilter.open = false;
+  dateFilter.hidden = filingType.hidden = filingType.disabled = ftd;
+  filingType.value = form;
+  input.placeholder = ftd ? T('股票代码、公司或 CUSIP','Ticker, company or CUSIP') : T('股票代码、公司或内部人姓名','Ticker, company or insider name');
+  if(lastStatus) showStatus(lastStatus);
+  root.querySelector('.mw-pager').replaceChildren();
+  root.querySelector('.mw-guide').open = false;
+  root.querySelector('.mw-footnote').textContent = '';
+  load();
+}
+tabs.forEach((tab, i)=>{
+  tab.id = 'mw-tab-' + tab.dataset.tab;
+  tab.setAttribute('aria-controls',panel.id);
+  tab.onclick=()=>selectTab(tab);
+  tab.onkeydown=event=>{
+    if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
+    event.preventDefault();
+    const index = event.key==='Home'?0:event.key==='End'?tabs.length-1:
+      (i+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+    tabs[index].focus();
+    selectTab(tabs[index]);
+  };
+});
+selectTab(tabs[0]);
 query = (new URLSearchParams(location.search).get('company') || '').trim().slice(0, 100);
 root.querySelector('.mw-search input').value = query;
 load();setInterval(()=>{if(!document.hidden&&!root.querySelector('.mw-detail.open'))load(true)},60000);

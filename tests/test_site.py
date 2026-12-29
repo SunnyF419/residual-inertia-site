@@ -112,6 +112,9 @@ class SiteTests(unittest.TestCase):
             self.assertEqual(sum(entry['kind'] == 'research' for entry in entries), len(reports))
             self.assertEqual(sum(entry['kind'] == 'snapshots' for entry in entries), len(snapshots))
             self.assertFalse(any('/page/' in entry['url'] or '/404' in entry['url'] or '/monthly/' in entry['url'] for entry in entries))
+            for destination,term in [('market-watch','FTD'),('factors','Factor Lens'),('research','Insights')]:
+                entry = next(row for row in entries if row['url'] == '/' + prefix + destination + '/')
+                self.assertIn(term, entry['text'])
             for entry in entries:
                 self.assertTrue(entry['url'].startswith('/' + prefix))
                 target = entry['url'].removeprefix('/') + ('index.html' if entry['url'].endswith('/') else '')
@@ -142,7 +145,8 @@ class SiteTests(unittest.TestCase):
                     reports = list(range(count))
                     seen = []
                     for page in range(1, build.research_page_count(reports) + 1):
-                        def cards(items):
+                        def cards(items, *, archive):
+                            self.assertTrue(archive)
                             seen.extend(items)
                             self.assertLessEqual(len(items), 6)
                             return ''.join(f'<article data-test-report="{item}"></article>' for item in items)
@@ -232,15 +236,21 @@ class SiteTests(unittest.TestCase):
                 home = (ROOT / 'dist' / prefix / 'index.html').read_text(encoding='utf-8')
                 dom = Elements(home)
                 self.assertEqual(len(dom.with_class('home-editorial')), 1)
-                self.assertEqual(len(dom.with_class('home-market')), 1)
+                self.assertEqual(len(dom.with_class('reading-strip')), 1)
+                self.assertEqual(len(dom.with_class('market-mini')), 1)
+                self.assertEqual(len(dom.with_class('frontispiece')), 1)
+                self.assertEqual(len(dom.with_class('home-story')), min(3,len(research)))
                 self.assertFalse(dom.with_class('reading-card'))
                 motif = dom.with_class('cover-kline')
                 self.assertFalse(motif)
                 self.assertIn('/assets/site-motion.js?v=', home)
-                self.assertEqual(len(dom.with_class('cover-primary')), 1)
-                self.assertEqual(len(dom.with_class('cover-secondary')), 1)
+                self.assertEqual([a['href'] for a in dom.with_class('edition-button')], ['/'+prefix+'research/', '/'+prefix+'overview/'])
+                self.assertFalse(dom.with_class('ink-link'))
                 self.assertTrue(Elements(home).with_class('action-icon'))
-                self.assertEqual(len(dom.with_class('cover-emblem')), 1)
+                self.assertEqual(len(dom.with_class('signature')), 1)
+                self.assertEqual(len(dom.with_class('fold')), 4)
+                self.assertIn('/assets/edition.js?v=',home)
+                self.assertIn('/assets/edition.css?v=',home)
                 library = (ROOT / 'dist' / prefix / 'research/index.html').read_text(encoding='utf-8')
                 self.assertEqual(len(Elements(library).with_class('research-card')), min(6, len(research)))
                 self.assertFalse(Elements(library).with_class('folder-card'))
