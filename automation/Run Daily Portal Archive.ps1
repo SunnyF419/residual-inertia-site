@@ -36,7 +36,7 @@ function Publish-ArchivedWebsite {
   foreach ($line in @($stdout.Result, $stderr.Result) -split "`r?`n" | Where-Object { $_ }) { Write-DailyTaskLog $line }
   if ($child.ExitCode -ne 0) { throw 'Website publication failed; the daily archive is retained for retry.' }
   $child.Dispose()
-  Write-DailyTaskLog 'Website: public content pushed successfully; GitHub Pages handles deployment.'
+  Write-DailyTaskLog 'Website: public content pushed successfully; GitHub Actions publishes to Cloudflare.'
 }
 
 try {

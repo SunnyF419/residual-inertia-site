@@ -58,7 +58,7 @@ Organization、Person 使用稳定的 `https://residualinertia.com/#organization
 
 检查后，加 `-Publish` 可将新增公开内容提交并推送，触发 Pages 更新；需要本机已登录 GitHub。`PortalPath` 默认使用同级 `quant_research_portal`。
 
-已接入原有 Windows 任务 `Residual Inertia Investing - Daily Portal Archive`：周一至周六 10:00 更新数据，成功建档后运行网站发布。当天已存在快照时，仅补做网站同步。同步失败会让任务失败并沿用每 15 分钟、最多 3 次的重试设置；失败不删除快照，不替换线上部署。构建或校验失败时不推送，GitHub Pages 构建失败时保留之前的线上版本。
+已接入原有 Windows 任务 `Residual Inertia Investing - Daily Portal Archive`：周一至周六 10:00 更新数据，成功建档后运行网站发布。当天已存在快照时，仅补做网站同步。同步失败会让任务失败并沿用每 15 分钟、最多 3 次的重试设置；失败不删除快照，不替换线上部署。构建或校验失败时不推送，GitHub Actions 在上传前检查失败时会保留之前的线上版本。
 
 任务以 THINKBOOK 登录会话运行，电脑需开机、该用户已登录并能联网；错过时间使用原任务的补跑设置。周日不创建快照。新研究正文仍需作者单独上传发布。
 
@@ -76,13 +76,13 @@ Organization、Person 使用稳定的 `https://residualinertia.com/#organization
 
 已有观察日若源内容被修订，导入会停止而不是自动覆盖历史；需检查差异后显式修订对应公开内容。研究报告默认仅首次导入，可在公开副本中编辑，不会被后续导入覆盖。
 
-网站同步监听任务在安装后立即启动，并在登录时启动。每五分钟的恢复触发器仅重启已停止的监听器；已有监听器运行时 `IgnoreNew` 阻止重复实例。恢复检查不定时刷新或发布数据：仍须有新的成功完成事件、事务提交与质量检查通过，且更新运行锁释放后，才同步公开内容。异常取消（例如 `0xC000013A`）不再只能等待下次登录。检查 `.runtime/website-sync/events.log`、`latest.json`、任务状态与 GitHub Pages 部署结果，区分监听运行、内容推送和真正上线。
+网站同步监听任务在安装后立即启动，并在登录时启动。每五分钟的恢复触发器仅重启已停止的监听器；已有监听器运行时 `IgnoreNew` 阻止重复实例。恢复检查不定时刷新或发布数据：仍须有新的成功完成事件、事务提交与质量检查通过，且更新运行锁释放后，才同步公开内容。异常取消（例如 `0xC000013A`）不再只能等待下次登录。检查 `.runtime/website-sync/events.log`、`latest.json`、任务状态与 Cloudflare 线上版本，区分监听运行、内容推送和真正上线。
 
 **静态托管不会运行本机研究程序。** GitHub 只发布已经推送的公开内容；本机未运行或未推送时，网站停留在上一归档日，并显示真实日期。
 
 ## 部署
 
-见 [DEPLOY.md](DEPLOY.md)。GitHub Pages 已绑定 `https://residualinertia.com/`，自定义域名与 HTTPS 已启用。
+见 [DEPLOY.md](DEPLOY.md)。GitHub Actions 将主分支的公开文件发布到 Cloudflare Workers。官网使用 [HTTPS 主域名](https://residualinertia.com/)。
 
 ## SSRN 论文页面
 

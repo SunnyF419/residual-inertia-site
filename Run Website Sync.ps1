@@ -65,7 +65,7 @@ try {
         $reading = Get-Content -LiteralPath $publicationResultPath -Raw | ConvertFrom-Json
         if ($reading.status -ne 'pushed' -or [datetime]$reading.finishedAt -lt [datetime]$started) { throw 'Missing or stale publication result.' }
     }
-    $result = [ordered]@{ status = $(if ($CheckOnly) { 'validated' } else { 'pushed' }); startedAt = $started; finishedAt = (Get-Date).ToUniversalTime().ToString('o'); dataAsOf = $reading.dataAsOf; score = $reading.score; publishedCommit = $reading.commit; message = 'Public content validated; GitHub Pages deployment follows a changed push.' }
+    $result = [ordered]@{ status = $(if ($CheckOnly) { 'validated' } else { 'pushed' }); startedAt = $started; finishedAt = (Get-Date).ToUniversalTime().ToString('o'); dataAsOf = $reading.dataAsOf; score = $reading.score; publishedCommit = $reading.commit; message = 'Public content validated; GitHub Actions deploys changed commits to Cloudflare.' }
     $result | ConvertTo-Json | Set-Content -LiteralPath $statusPath -Encoding UTF8
     Write-SyncLog 'Sync completed. Historical archives and author reports are preserved.'
 } catch {

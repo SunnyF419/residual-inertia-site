@@ -1,0 +1,7 @@
+{
+  "name": "ri-static-publisher",
+  "private": true,
+  "devDependencies": {
+    "wrangler": "4.149.0"
+  }
+}

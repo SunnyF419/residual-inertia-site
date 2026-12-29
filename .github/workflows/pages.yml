@@ -6,13 +6,26 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: pages
+  group: cloudflare-production
   cancel-in-progress: false
 jobs:
-  build:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'SunnyF419/residual-inertia-site'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: cloudflare-production
+      url: https://residualinertia.com/
+    env:
+      WRANGLER_SEND_METRICS: 'false'
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
       - name: Build static website
         run: python3 scripts/build.py
       - name: Validate public output
@@ -28,22 +41,32 @@ jobs:
           node tests/dashboard-completion.mjs
           node tests/archive-browser.cjs
           node tests/portal-paths.mjs
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
-        with:
-          timeout: 1800000
+      - name: Prepare public static assets
+        run: python3 scripts/package_worker.py
+      - name: Install locked Cloudflare publisher
+        run: npm ci --prefix scripts/cloudflare --ignore-scripts --no-audit --no-fund
+      - name: Check the static Worker configuration
+        run: node scripts/cloudflare/node_modules/wrangler/bin/wrangler.js deploy --dry-run --config wrangler.jsonc --outdir .runtime/dry-run
+      - name: Skip superseded or manually rerun older commits
+        id: head
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          if [ "$current" = "$GITHUB_SHA" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Newer version already on main. Leaving production unchanged."
+          fi
+      - name: Publish static assets to Cloudflare
+        if: steps.head.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing Cloudflare account ID}"
+          : "${CLOUDFLARE_API_TOKEN:?Missing Cloudflare deployment credential}"
+          node scripts/cloudflare/node_modules/wrangler/bin/wrangler.js deploy --config wrangler.jsonc --message "main $GITHUB_SHA"
+      - name: Confirm the live site serves this commit over HTTPS
+        if: steps.head.outputs.deploy == 'true'
+        run: python3 scripts/verify_publication.py

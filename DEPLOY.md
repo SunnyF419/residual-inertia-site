@@ -1,65 +1,32 @@
-# GitHub Pages + Cloudflare 域名
+# 官网发布与回退
 
-目标域名：`residualinertia.com`。GitHub：`SunnyF419`。仓库名：`residual-inertia-site`。
+网站地址为 [residualinertia.com](https://residualinertia.com/)。源码保存在 [SunnyF419/residual-inertia-site](https://github.com/SunnyF419/residual-inertia-site)，线上静态文件由 Cloudflare Worker `residual-inertia-site` 提供。
 
-## 当前状态
+## 日常更新
 
-- 仓库已创建并推送；Pages 已启用。
-- 首次成功部署：https://github.com/SunnyF419/residual-inertia-site/actions/runs/36506747793
-- 当前网站：https://sunnyf419.github.io/residual-inertia-site/
-- 线上桌面和手机页面、字体图片、导航、研究表格检查通过。
-- 根域名与 www 尚无有效网站解析；Cloudflare 操作等待账号/浏览器连接。
-- 以下第 1–2 步为重新部署参考，当前无需重复创建仓库。
+- 继续使用原有看板同步和作者报告发布入口。它们向 `main` 提交审核过的公开内容。
+- [Publish Residual Inertia](https://github.com/SunnyF419/residual-inertia-site/actions/workflows/pages.yml) 负责构建、完整性检查、单元测试、上传和线上检查。保留原工作流路径，旧链接仍可使用。
+- 只有 `main` 可使用 GitHub 环境 `cloudflare-production`。手工重跑旧提交时，流程会检查当前分支头并跳过旧版上传。
+- 上传前会校验 `dist/`。打包脚本只选取公开内容，移除旧主机控制文件并保留历史链接。部署目录为 `.runtime/worker-assets/`。仓库、研究数据、凭据和本地预览目录均不作为静态资源上传。
+- GitHub 构建仅读取仓库中已导出的内容。更新了本地数据库后，仍须由原有同步流程把公开数据提交到仓库。
 
-## 1. GitHub 仓库
+## 发布配置
 
-在 https://github.com/new 创建名为 `residual-inertia-site` 的空仓库，不添加初始 README。使用 GitHub Free 时，GitHub Pages 需要公开仓库；如需私有源码，先确认账号套餐支持私有仓库 Pages。发布的网站本身是公开的。
+1. 在 GitHub 仓库的 Environments 中，选中 `cloudflare-production`，仅允许分支 `main`。
+2. 在 Cloudflare 的官网 Worker 设置中，使用 Builds 下的外部 CI/CD 令牌。只选 `residual-inertia-site` 的 Editor 范围。无需 DNS、Workers Routes 或其他 Worker 权限。
+3. 在上述 GitHub 环境中设置两个加密值 `CLOUDFLARE_ACCOUNT_ID` 和 `CLOUDFLARE_API_TOKEN`。仅上传步骤使用它们。不要把它们写入配置文件、命令行、日志或聊天。
+4. 推送前确认使用的是最新的正式分支，逐项核对待提交文件，避免带入未发布的界面或草稿。需要重新发布当前版本时，在 Actions 中选择 Run workflow 和 `main`。
 
-本地网站只包含整理后的公开内容，不要上传原始研究门户或整个 QuantResearchHub。
+## 验证与回退
 
-登录 GitHub 后，在本项目目录执行：
+- 构建或上传前检查失败时，线上沿用当前版本。发布完成后，自动检查中英文页面、CSS、站点地图、旧链接和 www 跳转。网页响应头 `X-RI-Revision` 应等于目标提交的完整 SHA。
+- 若上传成功但线上检查失败，先核对响应头和错误链接。可在 Cloudflare → Workers & Pages → `residual-inertia-site` → Deployments 选择最近通过验证的完整版本回退。首次迁移中只有完整上传后的版本（前缀 `e30ca9ef`）可作为迁移基线，更早的测试分批版本缺少附件。
+- 回退后在 GitHub 修复问题或还原有问题的提交，确保下一次推送不会重新引入故障。回退前确认没有新上传的正式报告或新快照需要保留。
+- 轮换凭据时先更新 GitHub 环境中的值，运行发布并验证成功，再停用被替换的发布令牌。
 
-```powershell
-git remote -v
-git push -u origin main
-```
+## 域名和服务边界
 
-本地 `origin` 已按计划配置为 `https://github.com/SunnyF419/residual-inertia-site.git`。如改用其他仓库，请调整 remote。
-
-## 2. 启用 Pages
-
-仓库 Settings → Pages → Build and deployment → Source 选择 **GitHub Actions**。
-在 Actions 中手动运行 **Publish Residual Inertia**（首次 push 可能早于启用 Pages，必要时重新运行）。等待部署成功后验证 GitHub 提供的网站地址。
-
-## 3. 绑定域名
-
-先在 GitHub 账号 Settings → Pages 验证 `residualinertia.com` 所有权，按 GitHub 实际给出的 TXT 名称和值在 Cloudflare 添加记录。
-
-然后在仓库 Settings → Pages 的 **Custom domain** 设置 `residualinertia.com`。
-本项目采用 Actions 发布：输出中的 CNAME 仅作为站点域名声明；**它不能替代仓库 Pages 的 Custom domain 设置**。
-
-在 Cloudflare 对应域名的 DNS 页面配置以下记录（先检查现有记录，避免覆盖邮件或其他业务）：
-
-| 类型 | 名称 | 内容 | 代理 |
-| --- | --- | --- | --- |
-| A | @ | 185.199.108.153 | DNS only |
-| A | @ | 185.199.109.153 | DNS only |
-| A | @ | 185.199.110.153 | DNS only |
-| A | @ | 185.199.111.153 | DNS only |
-| CNAME | www | SunnyF419.github.io | DNS only |
-
-TTL 可用 Auto。`www` 的 CNAME 不应包含仓库名或 URL 路径。初次接入用灰云 DNS only，方便 GitHub 校验域名和签发 HTTPS 证书。不要保留同名冲突记录或指向旧主机的 AAAA 记录；仅调整本网站相关条目，保留 MX/TXT 等其他服务记录。
-
-等待 GitHub 域名检查通过和证书就绪，再勾选 **Enforce HTTPS**。验证根域名、www 重定向、任意快照详情页和研究页。此步骤需要域名管理权限，当前未代为修改 DNS。
-
-## 4. 后续发布
-
-推送 `main` 触发：构建 → 页面链接/资源/公开内容检查 → 仅上传 `dist` → Pages 部署。
-研究运算继续留在本机；工作流不访问本机 E 盘，也不自动抓取最新市场数据。
-
-## 官方参考（2026-09-29 核对）
-
-- https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages
-- https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site
-- https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages
-- https://developers.cloudflare.com/dns/manage-dns-records/reference/dns-record-types/
+- 根域名在 Cloudflare 中作为官网 Worker 的 Custom Domain。域名绑定由控制台管理，`wrangler.jsonc` 不声明域名或路由。只为官网提供正式域名入口。
+- `www` 使用代理 CNAME 指向主域名。单条 308 规则将 www 和主域名 HTTP 请求送到 HTTPS 主域名，保留原路径和参数。切换版本无需更改 DNS 或降低 SSL 校验等级。
+- `ri-main-account` 继续处理原有登录、账户和报告管理路由。保留 `global.residualinertia.com`、邮件和域名验证记录。日常静态发布无需操作 DigitalOcean。
+- 旧 GitHub Pages 部署不再承担主站访问。切勿将域名直接指回证书无效的旧源站。
