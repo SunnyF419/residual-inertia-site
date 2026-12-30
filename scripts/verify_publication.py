@@ -9,10 +9,11 @@ import time
 HOST = 'residualinertia.com'
 ASSETS = Path(__file__).resolve().parents[1] / '.runtime' / 'worker-assets'
 PAGES = ('/', '/en/', '/overview/', '/en/overview/', '/research/', '/en/research/',
-         '/factors/', '/en/factors/', '/factors/workspace/', '/en/factors/workspace/',
-         '/market-watch/', '/global/', '/assets/site.css', '/assets/edition.css',
-         '/assets/edition.js', '/assets/factor-lens.js', '/sitemap.xml')
-REDIRECTS = {'/factor-query/': '/factors/', '/snapshots/': '/overview/#daily-snapshots'}
+         '/factors/', '/en/factors/', '/market-watch/', '/global/', '/assets/site.css',
+         '/assets/edition.css', '/assets/edition.js', '/sitemap.xml')
+REDIRECTS = {'/factor-query/': '/factors/', '/en/factor-query/': '/en/factors/',
+             '/factors/workspace/': '/factors/', '/en/factors/workspace/': '/en/factors/',
+             '/snapshots/': '/overview/#daily-snapshots'}
 ALIAS_PATH = '/en/overview/?lang=en&source=publication'
 
 
@@ -40,6 +41,12 @@ def check(path, revision):
             title = re.search(rb'<title>[^<]+</title>', (expected / 'index.html').read_bytes())
             if not title or title[0] not in body:
                 return f'{path} unexpected page title'
+            if path in ('/factors/', '/en/factors/'):
+                lang = b'en' if path.startswith('/en/') else b'zh'
+                if (body.count(b'class="factor-frame"') != 1 or
+                        b'/account?view=factors&amp;embed=1&amp;lang=' + lang not in body or
+                        b'class="lens-form"' in body or b'data-factor-name=' in body):
+                    return f'{path} expected the original embedded company workspace'
         elif body != expected.read_bytes():
             return f'{path} asset mismatch'
     except (OSError, HTTPException) as exc:

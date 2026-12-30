@@ -24,7 +24,6 @@ CONFIG = json.loads((ROOT / 'site.json').read_text(encoding='utf-8'))
 SNAPSHOT_INDEXING = json.loads((ROOT / 'content/snapshot-indexing.json').read_text(encoding='utf-8'))
 assert SNAPSHOT_INDEXING.get('version') == 1 and isinstance(SNAPSHOT_INDEXING.get('overrides'), dict), 'Invalid snapshot indexing policy'
 WATCH_VERSION = hashlib.sha256(b''.join((ROOT / 'assets' / name).read_bytes() for name in ('market-watch.css', 'market-watch.js'))).hexdigest()[:12]
-LENS_VERSION = hashlib.sha256((ROOT / 'assets/factor-lens.js').read_bytes()).hexdigest()[:12]
 EDITION_VERSION = hashlib.sha256(b''.join((ROOT / 'assets' / name).read_bytes() for name in ('edition.css', 'edition.js'))).hexdigest()[:12]
 CSS_VERSION = hashlib.sha256((ROOT / 'assets/site.css').read_bytes()).hexdigest()[:12]
 ACCOUNT_VERSION = hashlib.sha256((ROOT / 'assets/account.js').read_bytes()).hexdigest()[:12]
@@ -737,7 +736,6 @@ def footer(home=False):
 
 
 def shell(title, content, section='', description=None, indexable=True, schema_nodes=(), record=None):
-    full_workspace = ROUTE == 'factors/workspace/index.html'
     lang_attr = 'en' if LANG == 'en' else 'zh-CN'
     text = lambda zh, en: zh if LANG == 'zh' else en
     def nav_link(key, path, label):
@@ -789,9 +787,9 @@ def shell(title, content, section='', description=None, indexable=True, schema_n
 {f'<script defer src="{url("assets/market-chart.js")}?v={CHART_VERSION}"></script>' if 'data-market-chart' in content else ''}
 <script defer src="{url('assets/archive-browser.js')}?v={ARCHIVE_VERSION}"></script>
 <link rel="stylesheet" href="{url('assets/edition.css')}?v={EDITION_VERSION}"><script defer src="{url('assets/edition.js')}?v={EDITION_VERSION}"></script>
-</head><body id="top" data-section="{section}"{' data-article' if record else ''}{' class="global-page"' if section == 'global' else ' class="home-page"' if section == 'home' else ' class="factors-page"' if full_workspace else ' class="lens-page"' if section == 'factors' else ' class="research-page"' if section == 'research' else ''}>{home_intro() if section == 'home' else ''}<a class="skip" href="#main">{L('skip')}</a><header class="masthead"><div class="wrap header-inner">
+</head><body id="top" data-section="{section}"{' data-article' if record else ''}{' class="global-page"' if section == 'global' else ' class="home-page"' if section == 'home' else ' class="factors-page"' if section == 'factors' else ' class="research-page"' if section == 'research' else ''}>{home_intro() if section == 'home' else ''}<a class="skip" href="#main">{L('skip')}</a><header class="masthead"><div class="wrap header-inner">
 {anchor('index.html', '<img src="'+url('assets/brand/RI-horizontal-white.svg')+'" alt="Residual Inertia | 余势" width="260" height="64">', 'brand')}
-<nav aria-label="{L('nav_aria')}">{menu}{nav}<button type="button" class="site-search-toggle" data-site-search-open aria-label="{L('site_search')}" aria-haspopup="dialog" aria-controls="site-search-dialog" aria-expanded="false" hidden>{search_icon()}</button><a class="account-link" data-account-link data-login="{L('account_login')}" data-account="{L('account_label')}" data-manage="{L('account_label')}" href="{account_url("/auth/login?next=/account")}">{L('account_login')}</a><a class="lang-toggle" href="{E(other_lang_url())}">{toggle_label}</a></nav></div></header><main id="main" class="wrap{' global-main' if section == 'global' else ' factors-main' if full_workspace else ''}">{content}</main>
+<nav aria-label="{L('nav_aria')}">{menu}{nav}<button type="button" class="site-search-toggle" data-site-search-open aria-label="{L('site_search')}" aria-haspopup="dialog" aria-controls="site-search-dialog" aria-expanded="false" hidden>{search_icon()}</button><a class="account-link" data-account-link data-login="{L('account_login')}" data-account="{L('account_label')}" data-manage="{L('account_label')}" href="{account_url("/auth/login?next=/account")}">{L('account_login')}</a><a class="lang-toggle" href="{E(other_lang_url())}">{toggle_label}</a></nav></div></header><main id="main" class="wrap{' global-main' if section == 'global' else ' factors-main' if section == 'factors' else ''}">{content}</main>
 {site_search_dialog()}{footer(home=section == 'home')}{SMART_NAV_JS}</body></html>'''
 
 
@@ -1470,49 +1468,6 @@ def global_pulse():
 
 
 
-def factor_lens():
-    """Build the public search and coverage layout. Values come from the live service."""
-    tr = lambda cn, en: en if LANG == 'en' else cn
-    factors = {
-        'value': ('价值', 'Value'), 'growth': ('成长', 'Growth'),
-        'quality': ('质量', 'Quality'), 'momentum': ('动量', 'Momentum'),
-        'lowvol': ('低波动', 'Low volatility'), 'size': ('规模', 'Size'),
-        'investment': ('投资', 'Investment'), 'bab': ('低贝塔', 'Betting against beta'),
-    }
-    pools = [('all', tr('全市场', 'All companies')), ('ex_microcap10', tr('剔除微盘', 'Excluding microcaps'))]
-    controls = ''.join(f'<button type="button" data-pool="{pool}" aria-controls="pool-{i}" aria-pressed="{str(i == 0).lower()}">{label}</button>'
-                       for i, (pool, label) in enumerate(pools))
-    rows = ''.join(f'<div><span data-factor-name="{key}">{tr(*name)}</span><strong></strong>'
-                   '<span class="pool-bar"><i></i></span><span></span></div>'
-                   for key, name in factors.items())
-    heading = tr('各因子历史覆盖公司数', 'Companies by factor')
-    loading = tr('正在读取股票池…', 'Loading universe…')
-    panels = ''.join(f'<section id="pool-{i}"'+ (' hidden' if i else '') +
-                     f' class="pool-panel"><p role="status">{loading}</p>'
-                     f'<div hidden><h2>{heading}</h2><div class="coverage-list">{rows}</div></div></section>'
-                     for i in range(len(pools)))
-    hint = tr('输入股票代码或公司名', 'Ticker or company name')
-    return f'''<div class="section-head"><h1>{tr('因子查询', 'Factor Lens')}</h1>
-      <a class="ink-link" target="_blank" rel="noopener" href="{url('factors/workspace/index.html')}">{tr('打开完整版', 'Open full workspace')}</a></div>
-    <div class="lens-toolbar">
-      <form role="search" class="lens-form">
-        <input type="search" maxlength="64" required aria-label="{hint}" placeholder="{hint}" autocomplete="off">
-        <button type="submit">{tr('搜索', 'Search')}</button>
-      </form>
-      <div class="coverage-controls" aria-label="{tr('股票池','Universe')}" role="group">{controls}</div>
-    </div>
-    <div class="lens-response"><p role="status" hidden></p><div class="lens-suggestions" hidden></div></div>
-    <section class="lens-result" hidden>
-      <div class="company-bar"><div><h2 tabindex="-1"></h2><p></p></div>
-        <button type="button" class="lens-back">{tr('查看股票池', 'View universe')}</button>
-      </div>
-      <div class="lens-grid"></div>
-      <div class="lens-period"><time></time><input type="range" min="0" step="1" aria-label="{tr('历史截面日期','Historical date')}"><time></time></div>
-    </section>
-    <div class="coverage-all">{panels}</div>
-    <script src="{url('assets/factor-lens.js')}?v={LENS_VERSION}" defer></script>'''
-
-
 def build_language(snapshots, research, latest):
     """Build all pages for the current LANG."""
     PATHS.clear()
@@ -1547,9 +1502,8 @@ def build_language(snapshots, research, latest):
         workspace=account_url('/account?view=factors&embed=1')
         full=account_url('/account?view=factors')
         return f'''<div class="sr-only"><h1>{text('因子查询','Factor Lens')}</h1><p>{text('完整公司画像、八因子历史曲线、全市场排名、公司对比与方法数据。无需登录。','Full company profiles, eight-factor history, market rankings, comparisons and methodology. No sign-in required.')}</p></div><iframe class="factor-frame" src="{workspace}" title="{text('完整公司因子研究台','Full company factor research dashboard')}" width="1280" height="800" style="display:block;flex:1;min-height:0;width:100%;height:0;border:0" allowfullscreen referrerpolicy="same-origin"></iframe><p class="factor-fallback"><span>{text('只读研究台 · 数据与方法由作者维护','Read-only workspace · Data and methods maintained by the author')}</span><a href="{full}">{text('独立窗口打开完整研究台 ↗','Open the full workspace in a separate page ↗')}</a></p>'''
-    write('factors/index.html', '因子查询' if LANG == 'zh' else 'Factor Lens', factor_lens, 'factors', indexable=False)
-    write('factors/workspace/index.html', '完整因子研究台' if LANG == 'zh' else 'Factor Lens Workspace',
-          factor_access_page, 'factors', indexable=False)
+    write('factors/index.html', '因子查询' if LANG == 'zh' else 'Factor Lens', factor_access_page, 'factors', indexable=False)
+    redirect('factors/workspace/index.html', url('factors/index.html'), '因子查询' if LANG == 'zh' else 'Factor Lens')
     redirect('factor-query/index.html',url('factors/index.html'),'因子查询' if LANG=='zh' else 'Factor Lens')
     redirect('snapshots/index.html', url('overview.html#daily-snapshots'), L('snapshots_redirect'))
     for i, s in enumerate(snapshots):
